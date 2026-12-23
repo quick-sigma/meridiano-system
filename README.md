@@ -33,6 +33,10 @@ se exporta a una **bandeja de texto plano** que OpenCode puede leer y ejecutar.
      editor de respuesta, plantillas y estados.
 - **Comentarios en todas las categorías de Contenido y Marketing**, por elemento
   seleccionado o por sección, guardados en SQLite y exportados a OpenCode.
+- **Rendimiento (v1.3):** sincronización en una sola transacción SQLite + `ffprobe` en
+  paralelo, pestañas perezosas, formas de onda y pósters en hilos (`QThreadPool`),
+  caché de envolventes y **binding de C** (`_native.c` → `_native.so`) para el cálculo de
+  formas de onda. Ver [`docs/RENDIMIENTO.md`](docs/RENDIMIENTO.md).
 - **Capa MCP + skills para OpenCode (v1.1):** servidor MCP local `meridiano-system` con
   43 herramientas (bandeja, comentarios, anotaciones, respuestas, informes, memoria, Git
   local y edición manual) y 4 skills (`iniciar-meridiano-system`, `meridiano-system`,
@@ -73,6 +77,9 @@ informes con datos de ejemplo.
   anotaciones, cuentas, informes, memorias, versiones y actividad.
 - **Git local** (`assets.git`, repo *bare* aislado con work-tree = raíz del canal) —
   versiones reales y restauración reversible de archivos.
+- **C nativo + hilos** — `system_app/_native.c` (gcc `-O3`, ctypes) para picos de forma
+  de onda/RMS (~180× vs Python puro) con respaldo Python; `async_tasks.py` (QThreadPool)
+  para no bloquear la interfaz.
 - **MCP local (stdio)** — `mcp_server.py` + `system_app/mcp_layer.py` (FastMCP) expone
   System como herramientas para OpenCode, sin puertos abiertos.
 - **ffprobe / ffmpeg** — metadatos de video y audio, pósters y formas de onda.
@@ -200,6 +207,19 @@ Cada escritura regenera en `data/exports/`:
 Contrato completo y ejemplos de escritura en [`OPENCODE.md`](OPENCODE.md),
 [`docs/OPENCODE.md`](docs/OPENCODE.md) y [`docs/MCP.md`](docs/MCP.md).
 
+## Rendimiento
+
+| Medida (canal demo, NVMe) | Antes v1.2 | Ahora v1.3 | Mejora |
+|---|---:|---:|---:|
+| Sincronización fría | 1,13 s | **0,26 s** | ~4,3× |
+| Sincronización con caché | 0,34 s | **0,03 s** | ~10,5× |
+| Retorno de `open_project()` | 1,42 s | **0,18 s** | ~8× |
+| Forma de onda (4,4 M muestras, 150 buckets) | 366 ms (Python) | **2 ms (C)** | ~180× |
+
+Detalle de metodología, perfilado, cambios y límites en [`docs/RENDIMIENTO.md`](docs/RENDIMIENTO.md).
+Reproducible con `.venv/bin/python scripts/benchmark_system.py`; el binario nativo se compila
+con `.venv/bin/python scripts/build_native.py` (si no hay gcc, se usa el respaldo Python).
+
 ## Pruebas
 
 ```bash
@@ -207,12 +227,12 @@ Contrato completo y ejemplos de escritura en [`OPENCODE.md`](OPENCODE.md),
 .venv/bin/python -m pytest
 ```
 
-23 pruebas cubren SQLite (CRUD, overrides persistentes, counts, versiones), Git local
+29 pruebas cubren SQLite (CRUD, overrides persistentes, counts, versiones), Git local
 (snapshot, restauración reversible, backup de cambios sin versionar, auto-versionado al
 guardar, PDF adjunto, rutas fuera del canal), parsers de indexación (sidecars TASL,
 tablas `FUENTES.md` heterogéneas, niveles, helpers), el flujo MCP completo por stdio
-(`tests/test_mcp.py`) el instalador de skills/MCP (`tests/test_skills_install.py`) y el lanzador de arranque
-(`tests/test_start_system.py`).
+(`tests/test_mcp.py`) el instalador de skills/MCP (`tests/test_skills_install.py`), el lanzador de arranque
+(`tests/test_start_system.py`), el binding C vs Python y la caché de ondas (`tests/test_native.py`).
 
 ## Estructura
 
@@ -223,12 +243,14 @@ System/
 │   ├── app.py · theme.py · widgets.py · icons.py
 │   ├── db.py · assets_fs.py · ingest.py · service.py · media.py
 │   ├── comments_panel.py · dialogs.py · poster.py · paths.py
+│   ├── native.py · _native.c     # binding C (ctypes) para formas de onda/RMS
+│   ├── async_tasks.py            # QThreadPool + señales para cargas en segundo plano
 │   ├── mcp_layer.py              # capa MCP local (43 herramientas + recursos)
 │   └── ui/                       # pantallas (home, memoria, project, content, marketing, preview, responses)
 ├── assets/                       # fuentes OFL, iconos, marca
 ├── demo_data/                    # canal sintético + build_demo.py
 ├── skills/                       # skills de OpenCode (4: inicio, sistema, Git, memoria)
-├── scripts/                      # asset_cli.py · install_opencode.py · capture_screenshots.py
+├── scripts/                      # asset_cli.py · install_opencode.py · start_system.py · build_native.py · benchmark_system.py · capture_screenshots.py
 ├── tests/                        # pytest
 ├── docs/                         # prompts, diseño, arquitectura, manual, OpenCode, roadmap, capturas
 ├── OPENCODE.md · README.md · LICENSE · THIRD_PARTY_NOTICES.md
@@ -243,7 +265,8 @@ System/
 - [`docs/MANUAL_DE_USO.md`](docs/MANUAL_DE_USO.md) — guía completa de uso.
 - [`docs/OPENCODE.md`](docs/OPENCODE.md) — contrato con OpenCode, tablas y ejemplos.
 - [`docs/MCP.md`](docs/MCP.md) — capa MCP local, herramientas, skills, instalación y seguridad.
-- [`docs/ROADMAP.md`](docs/ROADMAP.md) — próximos pasos y límites honestos de la v1.0.
+- [`docs/RENDIMIENTO.md`](docs/RENDIMIENTO.md) — perfilado, hilos, binding de C y resultados medidos.
+- [`docs/ROADMAP.md`](docs/ROADMAP.md) — próximos pasos y límites honestos.
 - [`docs/capturas/`](docs/capturas/) — capturas de la interfaz.
 - [`docs/imagenes_adjuntas/`](docs/imagenes_adjuntas/) — carpeta para imágenes que adjunte el diseñador.
 

@@ -218,20 +218,24 @@ class Store:
             return con.execute("SELECT 1 FROM kv WHERE key=?", (key,)).fetchone() is not None
 
     # -------------------------------------------------------------- projects
-    def upsert_project(self, project: dict) -> None:
-        ts = now_iso()
+    @staticmethod
+    def _upsert_project_con(con: sqlite3.Connection, project: dict, ts: str | None = None) -> None:
+        ts = ts or now_iso()
         pid = project["id"]
         base = {k: v for k, v in project.items() if not k.startswith("_") and k != "overrides"}
+        con.execute(
+            """INSERT INTO projects(id, slug, title, data_json, created_at, updated_at)
+               VALUES(?, ?, ?, ?, ?, ?)
+               ON CONFLICT(id) DO UPDATE SET
+                 slug=excluded.slug, title=excluded.title, data_json=excluded.data_json,
+                 updated_at=excluded.updated_at""",
+            (pid, project.get("slug", pid), project.get("title", pid),
+             json.dumps(base, ensure_ascii=False), ts, ts),
+        )
+
+    def upsert_project(self, project: dict) -> None:
         with self.connect() as con:
-            con.execute(
-                """INSERT INTO projects(id, slug, title, data_json, created_at, updated_at)
-                   VALUES(?, ?, ?, ?, ?, ?)
-                   ON CONFLICT(id) DO UPDATE SET
-                     slug=excluded.slug, title=excluded.title, data_json=excluded.data_json,
-                     updated_at=excluded.updated_at""",
-                (pid, project.get("slug", pid), project.get("title", pid),
-                 json.dumps(base, ensure_ascii=False), ts, ts),
-            )
+            self._upsert_project_con(con, project)
 
     def update_project_overrides(self, pid: str, overrides: dict) -> None:
         with self.connect() as con:
@@ -301,34 +305,65 @@ class Store:
                  asset.get("title", ""), json.dumps(base, ensure_ascii=False), ts),
             )
 
+    @staticmethod
+    def _replace_assets_con(con: sqlite3.Connection, project_id: str, kind: str,
+                            assets: list[dict], ts: str | None = None) -> None:
+        ts = ts or now_iso()
+        existing = {
+            r["id"]: r["overrides_json"]
+            for r in con.execute(
+                "SELECT id, overrides_json FROM assets WHERE project_id=? AND kind=?",
+                (project_id, kind),
+            ).fetchall()
+        }
+        new_ids = set()
+        for asset in assets:
+            base = {k: v for k, v in asset.items() if k != "_overrides"}
+            new_ids.add(asset["id"])
+            con.execute(
+                """INSERT INTO assets(id, project_id, kind, rel_path, title, data_json, updated_at)
+                   VALUES(?, ?, ?, ?, ?, ?, ?)
+                   ON CONFLICT(id) DO UPDATE SET
+                     project_id=excluded.project_id, kind=excluded.kind, rel_path=excluded.rel_path,
+                     title=excluded.title, data_json=excluded.data_json, updated_at=excluded.updated_at""",
+                (asset["id"], project_id, kind, asset["rel_path"], asset.get("title", ""),
+                 json.dumps(base, ensure_ascii=False), ts),
+            )
+        stale = [aid for aid in existing if aid not in new_ids]
+        for aid in stale:
+            con.execute("DELETE FROM assets WHERE id=?", (aid,))
+
     def replace_assets(self, project_id: str, kind: str, assets: list[dict]) -> None:
         """Sincroniza una categoría conservando los overrides de los assets existentes."""
-        ts = now_iso()
         with self.connect() as con:
-            existing = {
-                r["id"]: r["overrides_json"]
-                for r in con.execute(
-                    "SELECT id, overrides_json FROM assets WHERE project_id=? AND kind=?",
-                    (project_id, kind),
-                ).fetchall()
-            }
-            new_ids = set()
-            for asset in assets:
-                base = {k: v for k, v in asset.items() if k != "_overrides"}
-                new_ids.add(asset["id"])
-                con.execute(
-                    """INSERT INTO assets(id, project_id, kind, rel_path, title, data_json, updated_at)
-                       VALUES(?, ?, ?, ?, ?, ?, ?)
-                       ON CONFLICT(id) DO UPDATE SET
-                         project_id=excluded.project_id, kind=excluded.kind, rel_path=excluded.rel_path,
-                         title=excluded.title, data_json=excluded.data_json, updated_at=excluded.updated_at""",
-                    (asset["id"], project_id, kind, asset["rel_path"], asset.get("title", ""),
-                     json.dumps(base, ensure_ascii=False), ts),
-                )
-                _ = existing.get(asset["id"])
-            stale = [aid for aid in existing if aid not in new_ids]
-            for aid in stale:
-                con.execute("DELETE FROM assets WHERE id=?", (aid,))
+            self._replace_assets_con(con, project_id, kind, assets)
+
+    def apply_sync(self, projects: list[dict], assets_by_kind: dict[tuple[str, str], list[dict]],
+                   seen_project_ids: Iterable[str]) -> None:
+        """Aplica una sincronización completa en UNA sola transacción (mucho más rápido en NTFS).
+
+        projects: lista de proyectos escaneados.
+        assets_by_kind: {(project_id, kind): [assets...]}.
+        seen_project_ids: proyectos que siguen existiendo en disco; el resto se elimina.
+        """
+        ts = now_iso()
+        seen = [str(x) for x in seen_project_ids]
+        with self.connect() as con:
+            for project in projects:
+                self._upsert_project_con(con, project, ts)
+            for (project_id, kind), assets in assets_by_kind.items():
+                self._replace_assets_con(con, project_id, kind, assets, ts)
+            if seen:
+                marks = ",".join("?" for _ in seen)
+                keep = set(seen)
+                existing_pids = [r["id"] for r in con.execute("SELECT id FROM projects").fetchall()]
+                for pid in existing_pids:
+                    if pid not in keep:
+                        con.execute("DELETE FROM assets WHERE project_id=?", (pid,))
+                con.execute(f"DELETE FROM projects WHERE id NOT IN ({marks})", seen)
+            else:
+                con.execute("DELETE FROM assets")
+                con.execute("DELETE FROM projects")
 
     def _asset_from_row(self, row: sqlite3.Row) -> dict:
         base = _loads(row["data_json"], {})

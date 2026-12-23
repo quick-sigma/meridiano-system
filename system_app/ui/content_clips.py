@@ -4,7 +4,7 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
-from PyQt6.QtCore import Qt, pyqtSignal
+from PyQt6.QtCore import Qt, QTimer, pyqtSignal
 from PyQt6.QtGui import QFont, QPixmap
 from PyQt6.QtWidgets import (
     QComboBox, QFrame, QHBoxLayout, QLabel, QScrollArea, QSizePolicy, QVBoxLayout, QWidget,
@@ -15,7 +15,8 @@ from ..comments_panel import CommentsPanel
 from ..dialogs import confirm
 from ..ingest import fmt_duration, human_size
 from ..media import AudioPlayer, VideoPlayer, compute_peaks
-from ..poster import clip_poster
+from ..async_tasks import run_async
+from ..poster import clip_poster, clip_poster_path
 from ..widgets import (
     ClickableFrame, ElidedLabel, EmptyState, Toast, badge, clear_layout, eyebrow, hline,
     icon_button, icon, label, make_button, make_combo, make_search, status_tone,
@@ -243,6 +244,8 @@ class ClipView(QWidget):
 
     def _clear_detail(self) -> None:
         self._stop_media()
+        self._poster_token = getattr(self, "_poster_token", 0) + 1
+        self._detail_token = getattr(self, "_detail_token", 0) + 1
         clear_layout(self.detail_lay)
 
     def _show_empty(self) -> None:
@@ -315,17 +318,66 @@ class ClipView(QWidget):
         actions.addStretch(1)
         v.addLayout(actions)
 
-        # reproductor
-        player = VideoPlayer(self)
-        self._player = player
-        player.setMinimumHeight(336)
-        player.setMaximumHeight(388)
-        poster_path = clip_poster(self.service, a["rel_path"], a["abs_path"], med.get("duration_s"))
-        poster = QPixmap(str(poster_path)) if poster_path else None
-        player.load(a["abs_path"], poster)
-        player.errorOccurred.connect(lambda msg: Toast.show(self, f"Vista previa no disponible: {msg}", "info", 3800))
-        player.surfaceClicked.connect(player.toggle_play)
-        v.addWidget(player)
+        # Reproductor: se monta en el siguiente ciclo del event loop para que el clic
+        # pinte la ficha al instante (la primera inicialización de QMediaPlayer tarda ~0.3 s).
+        player_host = QFrame()
+        player_host.setMinimumHeight(336)
+        player_host.setMaximumHeight(388)
+        player_host.setStyleSheet(
+            f"QFrame {{ background:#05080B; border:1px solid {theme.BORDER_SOFT}; border-radius:14px; }}"
+        )
+        host_lay = QVBoxLayout(player_host)
+        host_lay.setContentsMargins(0, 0, 0, 0)
+        host_lay.setSpacing(0)
+        v.addWidget(player_host)
+        mount_token = getattr(self, "_detail_token", 0)
+        aid = a["id"]
+
+        def _mount_player() -> None:
+            if mount_token != getattr(self, "_detail_token", -1):
+                return
+            if not self._current or self._current.get("id") != aid:
+                return
+            try:
+                player = VideoPlayer(player_host)
+            except RuntimeError:
+                return
+            self._player = player
+            player.setMinimumHeight(336)
+            player.setMaximumHeight(388)
+            host_lay.addWidget(player)
+            # Póster: si ya está en caché se usa al instante; si no, se extrae en segundo plano
+            # (mientras tanto se muestra la miniatura del proyecto como respaldo).
+            poster_path = clip_poster_path(self.service, a["rel_path"], a["abs_path"])
+            poster = QPixmap(str(poster_path)) if poster_path else None
+            if poster is None:
+                thumb_rel = (self.project or {}).get("thumbnail") or ""
+                tp = self.service.root / thumb_rel if thumb_rel else None
+                if tp is not None and tp.is_file():
+                    poster = QPixmap(str(tp))
+            player.load(a["abs_path"], poster)
+            if poster_path is None:
+                self._poster_token = getattr(self, "_poster_token", 0) + 1
+                token = self._poster_token
+
+                def _poster_done(path_obj) -> None:
+                    if token != getattr(self, "_poster_token", -1):
+                        return
+                    if not self._current or self._current.get("id") != aid or self._player is None:
+                        return
+                    if path_obj:
+                        try:
+                            pm = QPixmap(str(path_obj))
+                            if not pm.isNull():
+                                self._player.surface.set_placeholder(pm)
+                        except RuntimeError:
+                            pass
+
+                run_async(clip_poster, self.service, a["rel_path"], a["abs_path"], med.get("duration_s"), on_done=_poster_done)
+            player.errorOccurred.connect(lambda msg: Toast.show(self, f"Vista previa no disponible: {msg}", "info", 3800))
+            player.surfaceClicked.connect(player.toggle_play)
+
+        QTimer.singleShot(0, _mount_player)
 
         # descripción / procedencia
         if is_own:
@@ -422,6 +474,8 @@ class ClipView(QWidget):
             Toast.show(self, "Metadatos originales restablecidos")
 
     def stop(self) -> None:
+        # invalida cualquier montaje diferido del reproductor si salimos de la sección
+        self._detail_token = getattr(self, "_detail_token", 0) + 1
         self._stop_media()
 
 

@@ -13,7 +13,7 @@ import re
 import subprocess
 import unicodedata
 import wave
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import datetime
 from pathlib import Path
 from typing import Any, Callable
@@ -918,40 +918,120 @@ def scan_papers(root: Path, ep_dir: Path, project: dict) -> list[dict]:
 
 
 # ----------------------------------------------------------------------- sync all
+def _prewarm_probe_cache(root: Path, episodes: list[Path], cache: dict,
+                         progress: Callable[[str], None] | None = None) -> int:
+    """Analiza en paralelo todos los medios nuevos o modificados (videos + música).
+
+    Antes cada proyecto lanzaba su propio pool de ffprobe de forma secuencial; ahora
+    se recolectan todos los archivos del canal y se sondean una sola vez con un pool
+    compartido, dejando la caché lista para `scan_clips` y `scan_music`.
+    """
+    candidates: list[tuple[Path, str]] = []
+    seen: set[str] = set()
+    for ep_dir in episodes:
+        for base_name in ("Videos", "Imagenes"):
+            base = root / base_name / ep_dir.name
+            if not base.is_dir():
+                continue
+            for f in sorted(base.rglob("*")):
+                if f.suffix.lower() in VIDEO_EXT and f.is_file():
+                    try:
+                        if f.stat().st_size <= 0:
+                            continue
+                        rel = f.relative_to(root).as_posix()
+                    except OSError:
+                        continue
+                    if rel not in seen:
+                        seen.add(rel)
+                        candidates.append((f, rel))
+    mus_dir = root / "Musica"
+    if mus_dir.is_dir():
+        for f in sorted(mus_dir.rglob("*")):
+            if f.is_file() and f.suffix.lower() in AUDIO_EXT:
+                try:
+                    rel = f.relative_to(root).as_posix()
+                except ValueError:
+                    continue
+                if rel not in seen:
+                    seen.add(rel)
+                    candidates.append((f, rel))
+
+    pending: list[tuple[Path, str, int, int]] = []
+    for f, rel in candidates:
+        try:
+            st = f.stat()
+        except OSError:
+            continue
+        entry = cache.get(rel)
+        if not (entry and entry.get("mtime_ns") == st.st_mtime_ns and entry.get("size") == st.st_size):
+            pending.append((f, rel, st.st_mtime_ns, st.st_size))
+    if not pending:
+        return 0
+    if progress:
+        progress(f"Analizando {len(pending)} medios nuevos en paralelo…")
+
+    def work(item: tuple[Path, str, int, int]):
+        f, rel, mtime_ns, size = item
+        return rel, mtime_ns, size, ffprobe_media(f)
+
+    workers = min(8, max(2, os.cpu_count() or 4))
+    with ThreadPoolExecutor(max_workers=workers) as pool:
+        futures = [pool.submit(work, item) for item in pending]
+        for fut in as_completed(futures):
+            try:
+                rel, mtime_ns, size, probe = fut.result()
+            except Exception:
+                continue
+            cache[rel] = {"mtime_ns": mtime_ns, "size": size, "probe": probe}
+    return len(pending)
+
+
 def sync_channel(store: Store, root: Path, data_dir: Path,
                  progress: Callable[[str], None] | None = None) -> dict:
-    """Escanea el canal y sincroniza proyectos y assets con SQLite."""
+    """Escanea el canal y sincroniza proyectos y assets con SQLite.
+
+    Optimizaciones:
+    - sondeo ffprobe en paralelo y compartido para todos los episodios (caché por mtime/size);
+    - una única transacción SQLite (`Store.apply_sync`) en lugar de una conexión/commit por
+      proyecto y categoría (crítico en NTFS, donde cada commit es muy lento).
+    """
     root = Path(root)
     cache = load_probe_cache(data_dir)
-    dirty: list[str] = []
     episodes = list_episode_dirs(root)
-    seen_projects = set()
+    if progress:
+        progress("Revisando archivos del canal…")
+    prepared = [(ep_dir, _extrair_proyecto(ep_dir)) for ep_dir in episodes]
+    _prewarm_probe_cache(root, episodes, cache, progress)
+
+    projects: list[dict] = []
+    assets_by_kind: dict[tuple[str, str], list[dict]] = {}
+    seen_projects: set[str] = set()
     counts = {"projects": 0, "clip": 0, "voice": 0, "music": 0, "paper": 0}
-    for ep_dir in episodes:
-        project = _extrair_proyecto(ep_dir)
+    for ep_dir, project in prepared:
         pid = project["id"]
         seen_projects.add(pid)
+        projects.append(project)
         if progress:
             progress(f"Indexando {pid} · {project['title']}…")
-        store.upsert_project(project)
         beats = read_json(ep_dir / "beats_es.json", {}) or {}
-
-        clips = scan_clips(root, ep_dir, project, cache, data_dir, progress)
-        store.replace_assets(pid, "clip", clips)
-        if progress:
-            progress(f"{pid}: {len(clips)} clips de video")
+        # La caché ya está precalentada: scan_clips no lanza ffprobe salvo caso raro.
+        clips = scan_clips(root, ep_dir, project, cache, data_dir, None)
         voices = scan_voice(root, ep_dir, project, beats)
-        store.replace_assets(pid, "voice", voices)
         music = scan_music(root, ep_dir, project, cache)
-        store.replace_assets(pid, "music", music)
         papers = scan_papers(root, ep_dir, project)
-        store.replace_assets(pid, "paper", papers)
+        assets_by_kind[(pid, "clip")] = clips
+        assets_by_kind[(pid, "voice")] = voices
+        assets_by_kind[(pid, "music")] = music
+        assets_by_kind[(pid, "paper")] = papers
         counts["clip"] += len(clips)
         counts["voice"] += len(voices)
         counts["music"] += len(music)
         counts["paper"] += len(papers)
         counts["projects"] += 1
-    store.prune_projects(seen_projects)
+        if progress:
+            progress(f"{pid}: {len(clips)} clips · {len(voices)} voces · {len(music)} pistas · {len(papers)} fuentes")
+
+    store.apply_sync(projects, assets_by_kind, seen_projects)
     save_probe_cache(data_dir, cache)
     if progress:
         progress("Sincronización completa")

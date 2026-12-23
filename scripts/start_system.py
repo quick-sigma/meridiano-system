@@ -244,9 +244,7 @@ def main() -> int:
 
     channel_root, is_demo = resolve_channel_root(args.canal, force_demo=args.demo)
     data_dir = resolve_data_dir(channel_root, is_demo, args.data_dir)
-    dirs = make_dirs(data_dir)
     logs_dir = data_dir / "logs"
-    logs_dir.mkdir(parents=True, exist_ok=True)
     pid_file = data_dir / "system_ui.pid"
     log_path = logs_dir / "system_ui.log"
 
@@ -266,7 +264,10 @@ def main() -> int:
     py, tried = find_python(args.python)
     disk = shutil.disk_usage("/")
     free_mb = disk.free // (1024 * 1024)
-    data_usage = shutil.disk_usage(data_dir)
+    probe_dir = data_dir if data_dir.exists() else data_dir.parent
+    while not probe_dir.exists() and probe_dir != probe_dir.parent:
+        probe_dir = probe_dir.parent
+    data_free_mb = shutil.disk_usage(probe_dir).free // (1024 * 1024)
     env = os.environ.copy()
     display, wayland = prepare_display(env)
 
@@ -279,7 +280,7 @@ def main() -> int:
         print(f"  pidfile     : {pid_file}")
         print(f"  pantalla    : DISPLAY={display or '-'} WAYLAND_DISPLAY={wayland or '-'}")
         print(f"  / libre     : {free_mb} MB (mínimo {args.min_free_mb} MB)")
-        print(f"  datos libre : {data_usage.free // (1024 * 1024)} MB")
+        print(f"  datos libre : {data_free_mb} MB")
         print(f"  comando     : {py or '<python>'} {MAIN}" + (" --demo" if args.demo else ""))
         return 0 if py else 2
 
@@ -297,6 +298,10 @@ def main() -> int:
     if not MAIN.is_file():
         print(f"ERROR: no existe {MAIN}", file=sys.stderr)
         return 5
+
+    # A partir de aquí sí se escriben log/PID: crear directorios solo al iniciar de verdad.
+    make_dirs(data_dir)
+    logs_dir.mkdir(parents=True, exist_ok=True)
 
     cmd = [py, str(MAIN)]
     if args.demo:

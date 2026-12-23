@@ -145,3 +145,12 @@ A pedido de Jaime se añadió la skill `iniciar-meridiano-system` (con `scripts/
 para abrir y verificar la interfaz de forma reproducible, y se integraron los flujos de System
 dentro de la skill maestra `create-video` (contexto, reglas de integración, tabla fase → System
 y bloques System en las fases 0–12). Ver `docs/PROMPTS.md` secciones 1.7 y 2.14.
+
+
+## 7. Ampliación v1.3 — rendimiento con hilos y C
+
+A pedido de Jaime se perfiló y optimizó System: cargas en hilos (sincronización con
+`ThreadPoolExecutor`, transacción SQLite única, pestañas perezosas, `QThreadPool` para
+formas de onda y pósters), binding de C compilado con gcc (`_native.c`) para el cálculo
+de envolventes y benchmark reproducible. Evidencia y límites en `docs/RENDIMIENTO.md`.
+Ver `docs/PROMPTS.md` secciones 1.8 y 2.15.

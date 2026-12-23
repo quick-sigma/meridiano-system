@@ -30,3 +30,7 @@ core.*
 # Notas privadas
 *.local.md
 .env
+# Binarios nativos compilados (se generan con scripts/build_native.py)
+*.so
+*.so.tmp
+*.pyd

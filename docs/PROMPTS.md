@@ -81,9 +81,14 @@ Crea un skill para iniciar el sistema
 ```text
 Y modifica la skill create video para añadir los flujos del nuevo sistema
 ```
+### 1.8. Optimización con hilos, binding de C, perfilado y depuración (v1.3)
+
+```text
+Perfecto ahroa puedes optimizarlo con hilos para las cargas y con binding de C para subir su rendimiento perfilalo debuggealo y optimizalo meintras mas rapido valla mejor
+```
 ---
 
-## 2. Prompt corregido y extendido (especificación v1.0 + ampliaciones v1.1 y v1.2)
+## 2. Prompt corregido y extendido (especificación v1.0 + ampliaciones v1.1, v1.2 y v1.3)
 
 > **Nota de autoría.** Esta versión corrige ortografía y tecnicismos, ordena los requisitos
 > y añade criterios de aceptación verificables. **No cambia el diseño ni la autoría:**
@@ -349,6 +354,30 @@ de System dentro de la skill maestra de producción `create-video`.
     anotaciones, miniatura, documentación, publicación, Shorts y cierre/memoria).
 - **Pruebas:** `tests/test_start_system.py` (skill y `--dry-run` del lanzador);
   total 23 pruebas en verde.
+### 2.15. Rendimiento: hilos, binding de C, perfilado y depuración (v1.3)
+
+**Diseño solicitado por Jaime:** optimizar System con hilos para las cargas y un binding de
+C para aumentar el rendimiento, perfilando, depurando y mejorando de forma medible.
+
+- **Perfilado previo** (cProfile + medición de tiempos): commits SQLite por proyecto/categoría,
+  `ffprobe` secuencial entre proyectos, construcción ansiosa de las 5 pestañas de Contenido,
+  inicialización de `QMediaPlayer` en el clic, forma de onda en Python puro + decodificación
+  ffmpeg en el hilo GUI, extracción síncrona de pósters y `mkdir` en `resolve_data_dir`.
+- **Hilos para cargas:**
+  - `Store.apply_sync`: una sola transacción SQLite por sincronización (antes ~15 commits);
+  - `_prewarm_probe_cache`: sondeo `ffprobe` compartido en `ThreadPoolExecutor` (hasta 8);
+  - `ContentSection` con pestañas perezosas (solo se construye la activa);
+  - reproductor de video diferido con `QTimer.singleShot(0)` y token de detalle;
+  - `async_tasks.run_async` sobre `QThreadPool` (máx. 4 hilos, puente con señales al hilo GUI)
+    para formas de onda y pósters;
+  - caché en disco de envolventes (`data/cache/waveforms`).
+- **Binding de C:** `system_app/_native.c` (picos PCM s16 normalizados + RMS) compilado a
+  `_native.so` con `scripts/build_native.py` (gcc `-O3 -march=native`), cargado con ctypes;
+  respaldo en Python puro equivalente.
+- **Depuración:** `resolve_data_dir` sin efectos de escritura; limpieza de onda anterior al
+  cargar otra pista; invalidación de tareas asíncronas obsoletas; detección de instancias por
+  data-dir; pruebas C vs Python.
+- **Evidencia:** `scripts/benchmark_system.py` y `docs/RENDIMIENTO.md`; 29 pruebas en verde.
 ---
 
 ## 3. Correcciones editoriales aplicadas al prompt

@@ -1,7 +1,8 @@
 """Reproductores de audio y video con Qt Multimedia + formas de onda y anotaciones."""
 from __future__ import annotations
 
-import array
+import hashlib
+import json
 import subprocess
 import wave
 from pathlib import Path
@@ -16,56 +17,109 @@ from PyQt6.QtWidgets import (
 )
 
 from . import theme
+from .async_tasks import run_async
 from .icons import icon
+from .native import waveform_peaks_s16
 from .widgets import fmt_seconds, icon_button
 
 AUDIO_EXTENSIONS = {".wav", ".mp3", ".m4a", ".flac", ".ogg", ".opus"}
 
 
-def compute_peaks(path: str | Path, buckets: int = 150) -> list[float]:
-    """Calcula una envolvente compacta para dibujar la forma de onda."""
+_WAVE_CACHE_DIR: Path | None = None
+_WAVE_BUCKETS = 150
+
+
+def set_waveform_cache_dir(path: str | Path | None) -> None:
+    """Directorio donde se cachean las envolventes (data/cache/waveforms)."""
+    global _WAVE_CACHE_DIR
+    _WAVE_CACHE_DIR = Path(path) if path else None
+
+
+def _wave_cache_file(path: Path, buckets: int) -> Path | None:
+    if _WAVE_CACHE_DIR is None:
+        return None
+    try:
+        st = path.stat()
+        raw = f"{path.resolve()}|{st.st_mtime_ns}|{st.st_size}|{buckets}".encode("utf-8")
+        key = hashlib.sha1(raw).hexdigest()[:20]
+        return _WAVE_CACHE_DIR / f"{key}.json"
+    except OSError:
+        return None
+
+
+def load_cached_peaks(path: str | Path, buckets: int = _WAVE_BUCKETS) -> list[float] | None:
+    p = Path(path)
+    cf = _wave_cache_file(p, buckets)
+    if cf is None or not cf.is_file():
+        return None
+    try:
+        data = json.loads(cf.read_text(encoding="utf-8"))
+        peaks = data.get("peaks") if isinstance(data, dict) else data
+        if isinstance(peaks, list) and len(peaks) == buckets:
+            return [float(v) for v in peaks]
+    except Exception:
+        return None
+    return None
+
+
+def _save_cached_peaks(path: Path, buckets: int, peaks: list[float]) -> None:
+    cf = _wave_cache_file(path, buckets)
+    if cf is None:
+        return
+    try:
+        cf.parent.mkdir(parents=True, exist_ok=True)
+        tmp = cf.with_suffix(".tmp")
+        tmp.write_text(json.dumps({"path": str(path), "buckets": buckets, "peaks": [round(float(v), 5) for v in peaks]}),
+                       encoding="utf-8")
+        tmp.replace(cf)
+    except Exception:
+        pass
+
+
+def _decode_pcm_s16(path: Path) -> tuple[bytes | None, int]:
+    """Devuelve (bytes PCM s16le, canales) para WAV PCM16 o audio decodificado con ffmpeg."""
+    try:
+        if path.suffix.lower() == ".wav":
+            with wave.open(str(path), "rb") as wf:
+                if wf.getsampwidth() != 2:
+                    return None, 1
+                channels = max(1, int(wf.getnchannels()))
+                raw = wf.readframes(wf.getnframes())
+                return raw, channels
+        proc = subprocess.run(
+            ["ffmpeg", "-v", "error", "-i", str(path), "-ac", "1", "-ar", "8000", "-f", "s16le", "-"],
+            stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=25,
+        )
+        if proc.returncode != 0 or len(proc.stdout) < 4:
+            return None, 1
+        return proc.stdout, 1
+    except Exception:
+        return None, 1
+
+
+def compute_peaks(path: str | Path, buckets: int = _WAVE_BUCKETS, use_cache: bool = False) -> list[float]:
+    """Calcula una envolvente compacta (0..1) usando la extensión C (ctypes) con respaldo Python.
+
+    use_cache=True lee/escribe data/cache/waveforms (clave: ruta + mtime + tamaño + buckets).
+    """
     p = Path(path)
     if not p.is_file():
         return []
-    samples: array.array | None = None
-    try:
-        if p.suffix.lower() == ".wav":
-            with wave.open(str(p), "rb") as wf:
-                if wf.getsampwidth() != 2:
-                    return []
-                raw = wf.readframes(wf.getnframes())
-                samples = array.array("h")
-                samples.frombytes(raw)
-                if wf.getnchannels() > 1:
-                    ch = wf.getnchannels()
-                    samples = array.array("h", samples[::ch])
-        else:
-            proc = subprocess.run(
-                ["ffmpeg", "-v", "error", "-i", str(p), "-ac", "1", "-ar", "8000", "-f", "s16le", "-"],
-                stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=25,
-            )
-            if proc.returncode != 0 or len(proc.stdout) < 4:
-                return []
-            samples = array.array("h")
-            samples.frombytes(proc.stdout[: len(proc.stdout) // 2 * 2])
-    except Exception:
+    if use_cache:
+        cached = load_cached_peaks(p, buckets)
+        if cached is not None:
+            return cached
+    raw, channels = _decode_pcm_s16(p)
+    if not raw:
         return []
-    if not samples:
-        return []
-    n = len(samples)
-    if n <= buckets:
-        peaks = [abs(x) / 32768.0 for x in samples]
-    else:
-        step = n / buckets
-        peaks = []
-        for i in range(buckets):
-            a = int(i * step)
-            b = max(a + 1, int((i + 1) * step))
-            chunk = samples[a:b]
-            # máximo absoluto del bloque
-            peaks.append(max(abs(min(chunk)), abs(max(chunk))) / 32768.0)
-    top = max(peaks) or 1.0
-    return [min(1.0, v / top) for v in peaks]
+    peaks = waveform_peaks_s16(raw, buckets, channels)
+    # Si hay menos muestras que buckets, la extensión ya devuelve la longitud pedida;
+    # rellenamos/recortamos por seguridad.
+    if len(peaks) != buckets:
+        peaks = (peaks + [0.0] * buckets)[:buckets] if len(peaks) < buckets else peaks[:buckets]
+    if use_cache and peaks:
+        _save_cached_peaks(p, buckets, peaks)
+    return peaks
 
 
 class WaveformWidget(QWidget):
@@ -75,6 +129,7 @@ class WaveformWidget(QWidget):
         super().__init__(parent)
         self.peaks: list[float] = []
         self.progress = 0.0
+        self.loading = False
         self.mini = mini
         self.setMinimumHeight(height)
         self.setMaximumHeight(height)
@@ -84,6 +139,14 @@ class WaveformWidget(QWidget):
 
     def set_peaks(self, peaks: list[float]) -> None:
         self.peaks = peaks
+        self.loading = False
+        self.update()
+
+    def set_loading(self, loading: bool) -> None:
+        self.loading = bool(loading)
+        if self.loading:
+            # onda esqueleto mientras el hilo calcula la envolvente real (nunca la pista anterior)
+            self.peaks = [0.10 + 0.07 * (0.5 + 0.5 * ((i * 37) % 11) / 11.0) for i in range(150)]
         self.update()
 
     def set_progress(self, fraction: float) -> None:
@@ -190,20 +253,44 @@ class AudioPlayer(QFrame):
         else:
             self.vol_btn = None
 
-    def load(self, path: str, peaks: list[float] | None = None) -> None:
+    def load(self, path: str, peaks: list[float] | None = None, async_peaks: bool = True,
+             buckets: int = 150) -> None:
+        """Carga un audio. La forma de onda se calcula en segundo plano (y se cachea en disco)."""
         self.player.stop()
+        self._load_token = getattr(self, "_load_token", 0) + 1
+        token = self._load_token
         self._path = path
         self._duration = 0
         p = Path(path)
         if not p.is_file():
             self.time_lbl.setText("No disponible")
+            self.wave.set_loading(False)
             self.wave.set_peaks([])
             return
-        self.wave.set_peaks(peaks if peaks is not None else compute_peaks(path))
         self.wave.set_progress(0.0)
         self.time_lbl.setText("00:00 / 00:00")
-        self.player.setSource(QUrl.fromLocalFile(str(p)))
         self.play_btn.setIcon(icon("play", "#1A1206", 18))
+        if peaks is not None:
+            self.wave.set_peaks(peaks)
+        elif async_peaks:
+            cached = load_cached_peaks(p, buckets)
+            if cached is not None:
+                self.wave.set_peaks(cached)
+            else:
+                self.wave.set_loading(True)
+                run_async(compute_peaks, path, buckets, True, on_done=lambda res: self._apply_peaks(token, res))
+        else:
+            self.wave.set_loading(True)
+            self.wave.set_peaks(compute_peaks(p, buckets, True))
+        self.player.setSource(QUrl.fromLocalFile(str(p)))
+
+    def _apply_peaks(self, token: int, peaks: list[float] | None) -> None:
+        if token != getattr(self, "_load_token", -1):
+            return
+        try:
+            self.wave.set_peaks(peaks or [])
+        except RuntimeError:
+            pass
 
     def toggle(self) -> None:
         if self.player.playbackState() == QMediaPlayer.PlaybackState.PlayingState:

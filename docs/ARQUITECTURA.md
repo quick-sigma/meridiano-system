@@ -59,6 +59,8 @@ System/
 │   ├── dialogs.py             # diálogos modales del tema
 │   ├── widgets.py / theme.py  # sistema visual
 │   ├── icons.py               # iconos SVG propios
+│   ├── native.py · _native.c  # binding C (ctypes) para formas de onda/RMS
+│   ├── async_tasks.py         # QThreadPool + puente de señales al hilo GUI
 │   ├── mcp_layer.py           # servidor MCP local (herramientas + recursos)
 │   └── ui/
 │       ├── main_window.py     # ventana, rail, carga, sincronización, InboxDialog
@@ -84,6 +86,9 @@ System/
 ├── scripts/
 │   ├── asset_cli.py           # CLI de snapshot / versions / restore / inbox
 │   ├── install_opencode.py    # instala skills + registra MCP en opencode.json
+│   ├── start_system.py        # arranque verificado de la interfaz (status/stop/dry-run)
+│   ├── build_native.py        # compila system_app/_native.so (gcc)
+│   ├── benchmark_system.py    # benchmark reproducible (sync/UI/nativo)
 │   └── capture_screenshots.py # generador de capturas para docs
 ├── tests/                     # pytest (Store, GitAssetFS, parsers)
 ├── docs/                      # prompts, diseño, arquitectura, manual, capturas…
@@ -254,13 +259,14 @@ La CLI (`scripts/asset_cli.py`) permite a OpenCode o al director operar sin inte
 
 ## 9. Pruebas y calidad
 
-- `pytest` (23 pruebas): `tests/test_store.py` (CRUD y overrides), `tests/test_versions.py`
+- `pytest` (29 pruebas): `tests/test_store.py` (CRUD y overrides), `tests/test_versions.py`
   (snapshot, restauración reversible, backup de cambios sin versionar, guardado con
   auto-versionado, PDF adjunto, rutas fuera del canal), `tests/test_ingest.py` (parsers de
   sidecars, tablas FUENTES heterogéneas, niveles, helpers y matching de carpetas de
   campaña), `tests/test_mcp.py` (flujo MCP completo por stdio) y `tests/test_skills_install.py`
   (frontmatter de skills e instalador idempotente) y `tests/test_start_system.py` (skill de
-  arranque y `--dry-run` del lanzador).
+  arranque y `--dry-run` del lanzador) y `tests/test_native.py` (binding C vs Python, RMS,
+  caché de formas de onda y `apply_sync` en `test_store.py`).
 - `scripts/capture_screenshots.py` reproduce las capturas de `docs/capturas/` en modo real
   o demo.
 - `scripts/asset_cli.py` permite verificar el versionado desde terminal.

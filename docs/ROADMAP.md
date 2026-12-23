@@ -1,5 +1,7 @@
 # Roadmap y límites conocidos
 
+> **v1.3 (rendimiento):** perfilado + hilos para cargas (transacción única SQLite, ffprobe en paralelo, pestañas perezosas, formas de onda/pósters asíncronos) y binding de C (`_native.c` → `_native.so`) con benchmark reproducible en `docs/RENDIMIENTO.md`; 29 pruebas.
+
 ## Estado v1.0 (diciembre 2026)
 
 Completado y verificado:

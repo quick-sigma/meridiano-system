@@ -47,7 +47,9 @@ def resolve_data_dir(channel_root: Path, is_demo: bool, explicit: str | None = N
         data_dir = APP_DIR / "data_demo"
     else:
         data_dir = APP_DIR / "data"
-    data_dir.mkdir(parents=True, exist_ok=True)
+    # No crear el directorio aquí: --status/--dry-run/--stop solo leen rutas y en
+    # sistemas de archivos lentos (p. ej. NTFS saturado) un mkdir puede bloquear.
+    # Los llamadores que escriben usan make_dirs().
     return data_dir
 
 

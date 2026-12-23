@@ -289,6 +289,11 @@ class MainWindow(QWidget):
     def _after_boot(self, service) -> None:
         self.service = service
         self.store = service.store
+        try:
+            from ..media import set_waveform_cache_dir
+            set_waveform_cache_dir(service.data_dir / "cache" / "waveforms")
+        except Exception:
+            pass
         self._create_pages()
         self.go_home()
 

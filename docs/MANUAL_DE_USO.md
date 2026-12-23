@@ -297,3 +297,18 @@ cd System
 - `scripts/install_opencode.py --dry-run` muestra qué haría sin tocar nada; `--demo`
   registra el servidor contra el canal de demostración.
 - Referencia completa de las 43 herramientas y recursos: `docs/MCP.md`.
+
+
+## 11. Rendimiento y diagnóstico
+
+- **Compilar la extensión C** (opcional; se compila sola al primer uso si hay gcc):
+  `python3 scripts/build_native.py --force` → `system_app/_native.so`. Si no hay compilador,
+  System usa el respaldo en Python sin romperse.
+- **Benchmark reproducible:** `python3 scripts/benchmark_system.py` (sync fría/caché,
+  apertura de proyecto, pestañas y forma de onda Python vs C). Resultados y metodología:
+  `docs/RENDIMIENTO.md`.
+- **Caché de formas de onda:** `data/cache/waveforms/*.json`; se puede borrar sin riesgo
+  (se regenera). **Caché de `ffprobe`:** `data/cache/media_probe.json`.
+- **Si la interfaz parece lenta:** revisa `data/logs/system_ui.log`, el espacio libre en `/`
+  y que no haya procesos pesados (TTS/render) compitiendo por CPU. Las formas de onda y
+  pósters se calculan en hilos; el primer `QMediaPlayer` del proceso tarda ~0,3 s una sola vez.

@@ -1,5 +1,7 @@
-"""Sección Contenido: pestañas de materias primas del documental."""
+"""Sección Contenido: pestañas de materias primas del documental (construcción perezosa)."""
 from __future__ import annotations
+
+from typing import Callable
 
 from PyQt6.QtWidgets import QStackedWidget, QVBoxLayout, QWidget
 
@@ -9,6 +11,13 @@ from .tabbar import TabBar
 
 
 class ContentSection(QWidget):
+    """Las vistas de cada pestaña se crean al abrirla por primera vez.
+
+    Antes se instanciaban las 5 vistas (listas, reproductores, guion Markdown completo)
+    al entrar al proyecto; ahora solo se construye la pestaña activa y las demás de forma
+    perezosa, reduciendo el tiempo de apertura y el trabajo en el hilo de interfaz.
+    """
+
     def __init__(self, service, project: dict, parent=None):
         super().__init__(parent)
         self.service = service
@@ -28,30 +37,48 @@ class ContentSection(QWidget):
         root.addWidget(self.tabs)
         self.stack = QStackedWidget()
         root.addWidget(self.stack, 1)
-        self.views: list[QWidget] = [
-            ClipView(service, project, self),
-            VoiceView(service, project, self),
-            MusicView(service, project, self),
-            PaperView(service, project, self),
-            ScriptView(service, project, self),
+        p = project
+        self._factories: list[Callable[[], QWidget]] = [
+            lambda: ClipView(service, p, self),
+            lambda: VoiceView(service, p, self),
+            lambda: MusicView(service, p, self),
+            lambda: PaperView(service, p, self),
+            lambda: ScriptView(service, p, self),
         ]
-        for v in self.views:
-            self.stack.addWidget(v)
+        self.views: list[QWidget | None] = [None] * len(self._factories)
         self._current = 0
         self.tabs.currentChanged.connect(self._on_tab)
+        self.tabs.set_current(0, emit=False)
+        self._ensure_view(0)
+        self.stack.setCurrentWidget(self.views[0])
+
+    def _ensure_view(self, index: int) -> QWidget:
+        view = self.views[index]
+        if view is None:
+            view = self._factories[index]()
+            self.views[index] = view
+            self.stack.addWidget(view)
+        return view
 
     def _on_tab(self, index: int) -> None:
-        if 0 <= self._current < len(self.views):
-            try:
-                self.views[self._current].stop()
-            except Exception:
-                pass
+        if not (0 <= index < len(self._factories)):
+            return
+        if 0 <= self._current < len(self.views) and self._current != index:
+            old = self.views[self._current]
+            if old is not None and hasattr(old, "stop"):
+                try:
+                    old.stop()
+                except Exception:
+                    pass
         self._current = index
-        self.stack.setCurrentIndex(index)
+        view = self._ensure_view(index)
+        self.stack.setCurrentWidget(view)
 
     def stop(self) -> None:
         if 0 <= self._current < len(self.views):
-            try:
-                self.views[self._current].stop()
-            except Exception:
-                pass
+            view = self.views[self._current]
+            if view is not None and hasattr(view, "stop"):
+                try:
+                    view.stop()
+                except Exception:
+                    pass
