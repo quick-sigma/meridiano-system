@@ -1,0 +1,69 @@
+# MERIDIANO System — contrato con OpenCode
+
+Este archivo es para agentes OpenCode que trabajen en el canal MERIDIANO.
+System es la interfaz de visualización, edición y comunicación; **OpenCode sigue siendo
+quien ejecuta los cambios en el canal**.
+
+## Qué leer primero
+
+1. `System/data/exports/opencode_inbox.md` (o `data_demo/` en modo demo): comentarios
+   abiertos, anotaciones de previsualización con tiempo/zona, comentarios de redes
+   pendientes, memorias activas y metadatos editados manualmente.
+2. `System/data/exports/memoria_para_opencode.md`: identidad del canal + recuerdos.
+3. `System/data/exports/opencode_inbox.json`: la misma bandeja en JSON para procesarla.
+4. `System/data/system.sqlite3`: estado estructurado (ver tablas en `docs/ARQUITECTURA.md`).
+5. `System/docs/PROMPTS.md` y `System/docs/DISENO.md`: diseño original de Jaime.
+
+> En este repositorio público no existe `System/data/` (está ignorado por Git). Si trabajas
+> dentro de `Canal/System`, la ruta real es `Canal/System/data/`; si trabajas con el clon
+> público, usa `--demo` y `Canal/System/data_demo/`.
+
+## Flujo recomendado
+
+1. **Leer la bandeja** (`opencode_inbox.md`) o consultar SQLite.
+2. **Ejecutar** los cambios pedidos en los archivos reales del canal (guiones, clips,
+   fuentes, marketing, etc.) respetando el Tratado del Canal.
+3. **Versionar** los assets modificados con Git local:
+   ```bash
+   python scripts/asset_cli.py snapshot <ruta-relativa> -m "Motivo del cambio"
+   ```
+   o, si el cambio se hizo desde la interfaz, el auto-versionado ya se encargó.
+4. **Actualizar el estado** en SQLite para que la interfaz refleje lo hecho:
+   - comentario resuelto → `comments.status = 'resuelto'`;
+   - anotación resuelta → `annotations.status = 'resuelto'`;
+   - comentario de red respondido → `social_comments.status = 'respondido'`,
+     `reply_body = '…'`, `replied_at = <ISO>`;
+   - nueva memoria → insertar en `memories` (o pedir al director que la añada en Memoria).
+5. **Regenerar la bandeja**:
+   ```bash
+   python scripts/asset_cli.py inbox
+   ```
+   (System también regenera la bandeja al abrir/cerrar diálogos y en cada escritura).
+6. **Responder al director** de forma breve: qué se hizo, qué falta y siguiente acción.
+
+## Comandos útiles
+
+```bash
+cd System
+PY=python   # o .venv/bin/python
+$PY scripts/asset_cli.py versions <ruta> [--json]
+$PY scripts/asset_cli.py snapshot <ruta> -m "mensaje"
+$PY scripts/asset_cli.py restore <ruta> <commit>
+$PY scripts/asset_cli.py inbox --print
+$PY scripts/asset_cli.py export
+$PY scripts/asset_cli.py sync --json
+```
+
+## Reglas
+
+- **No** publiques en YouTube/TikTok desde System: las respuestas y publicaciones se
+  preparan en la interfaz; la publicación real la hace OpenCode o el director.
+- **No** inventes datos: las fuentes y anotaciones provienen de `FUENTES.md` y los sidecars.
+- **Todo cambio de archivo** debe poder rastrearse: usa el CLI de versiones antes de
+  sobrescribir documentos importantes.
+- Respeta la autoría del diseño: Jaime es el director y diseñador del programa; los
+  prompts originales están en `docs/PROMPTS.md`.
+- **No** subas a Git datos locales (`data/`, `data_demo/`, secretos ni assets privados del
+  canal real).
+
+Detalle completo del contrato, tablas y ejemplos en `docs/OPENCODE.md`.

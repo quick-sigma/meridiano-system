@@ -1,0 +1,12 @@
+=== CITA / ATRIBUCIÓN (formato TASL) ===
+Título: Prisma de Newton (ilustración de archivo de demostración)
+Autor: Archivo Demo
+Fuente: https://example.org/meridiano-demo/prisma-newton
+Licencia: Dominio público (CC0 1.0)
+Fecha de consulta: 2026-12-23
+Tipo: imagen
+Episodio: EP01
+Cambios: animación Ken Burns de demostración
+Comprobante: Imagenes/01_El_color_del_cielo/ep01_img_prisma_newton_demo.mp4.info.txt
+Cita sugerida: "Prisma de Newton (ilustración de archivo de demostración)" por Archivo Demo — dominio público.
+Crédito en pantalla: Archivo Demo

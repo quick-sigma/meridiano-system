@@ -1,0 +1,10 @@
+{
+  "episode": "EP01",
+  "title": "El color del cielo",
+  "subtitle": "Cómo la luz del sol se convierte en atardecer",
+  "question": "¿Por qué el cielo cambia de color cuando cae el sol?",
+  "status": "Publicado",
+  "description": "Un documental de demostración sobre la dispersión de Rayleigh, la luz y la mirada.",
+  "youtube_url": "https://example.org/meridiano-demo/ep01",
+  "estimated_duration": "24:18"
+}

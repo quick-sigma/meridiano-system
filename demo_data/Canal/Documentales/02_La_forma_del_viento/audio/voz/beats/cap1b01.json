@@ -1,0 +1,20 @@
+{
+  "id": "cap1b01",
+  "chapter": "cap1",
+  "chapter_title": "Líneas de corriente",
+  "text": "El viento no se ve. Se ve lo que mueve: la hierba, las nubes, el polvo. Para estudiarlo, la meteorología inventó una forma de dibujarlo: líneas de corriente.",
+  "tts_text": "El viento no se ve. Se ve lo que mueve: la hierba, las nubes, el polvo. Para estudiarlo, la meteorología inventó una forma de dibujarlo: líneas de corriente.",
+  "chunks": [
+    "El viento no se ve. Se ve lo que mueve: la hierba, las nubes, el polvo. Para e",
+    "studiarlo, la meteorología inventó una forma de dibujarlo: líneas de corriente."
+  ],
+  "n_chunks": 2,
+  "dur": 3.0,
+  "sr": 24000,
+  "words": 28,
+  "wps": 9.33,
+  "gen_s": 2.7,
+  "voice": "canal-v1",
+  "temp": 0.68,
+  "engine": "faster-qwen3-tts-0.5.4 / Qwen3-TTS-12Hz-0.6B-Base bf16 / xvec_only (demo)"
+}

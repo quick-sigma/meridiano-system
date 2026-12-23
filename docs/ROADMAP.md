@@ -1,0 +1,52 @@
+# Roadmap y límites conocidos
+
+## Estado v1.0 (diciembre 2026)
+
+Completado y verificado:
+
+- Nivel superior **Proyectos** con miniaturas reales y estados; nivel superior **Memoria**.
+- Secciones de proyecto con sidebar y pestañas: Contenido (5), Marketing (4),
+  Previsualización (visor + anotaciones), Comentarios y respuestas (7 vistas + editor).
+- Indexación real del canal (4 episodios, 254–258 clips, 221 voces, 32 pistas de música,
+  238 fuentes) y canal de demostración sintético autosuficiente.
+- SQLite para estado + Git local (`assets.git`) para versionar y restaurar assets.
+- Edición manual de metadatos, proyecto, documentos, marketing, memoria, anotaciones,
+  respuestas y recuerdos; overrides persistentes.
+- Bandeja de OpenCode en Markdown/JSON + memoria para OpenCode + CLI de assets.
+- 16 pruebas automatizadas y capturas reproducibles.
+
+## Próximos pasos sugeridos
+
+1. **Reproducción y edición de audio/video más rica:** atajos de teclado (espacio, flechas
+   ±1 s, J/K/L), velocidades de reproducción, captura de fotograma como miniatura de anotación.
+2. **Versionado de assets grandes:** evaluar Git LFS o un backend content-addressed con
+   umbral de tamaño, para que «Versionar todos los assets» sea práctico con videos de GB.
+   Hoy Git guarda objetos completos y la interfaz avisa a partir de 150 MB.
+3. **Automatización OpenCode ↔ System:** comandos CLI para marcar comentarios/anotaciones
+   como resueltos y añadir memorias sin escribir SQL a mano; opcional integración Engram.
+4. **Publicación real:** integración con YouTube Data API / TikTok Content Posting para
+   publicar respuestas y piezas, manteniendo el modo actual de copiar y publicar manual.
+5. **Biblioteca de versiones del proyecto:** vista global de todos los archivos versionados
+   con diff de Markdown y restauración en lote.
+6. **Visor PDF integrado** (hoy se abre con la aplicación del sistema) y descarga/caché de
+   enlaces si el canal lo autoriza.
+7. **Búsqueda global** (command palette) entre proyectos, fuentes, guiones y memoria.
+8. **Exportación de informes** a PDF/HTML con la identidad visual de MERIDIANO.
+9. **Multi-canal / multiidioma:** perfil de canal configurable y guiones EN con sus propias
+   pestañas y métricas.
+
+## Limitaciones honestas de la v1.0
+
+- No hay integración OAuth real con redes sociales: «Cuentas conectadas» es un registro de
+  estado y enlaces; las respuestas se guardan para copiar/publicar.
+- Las respuestas a comentarios de audiencia y las anotaciones no se envían solas a
+  OpenCode: se exportan a la bandeja de texto/JSON.
+- La extracción de publicaciones desde documentos puede requerir ajuste manual (todo es
+  editable en «Redes sociales»).
+- La sincronización con el canal es de solo lectura salvo al guardar documentos o adjuntar
+  PDFs desde la propia app; los cambios externos se reflejan al pulsar Sincronizar.
+- El rendimiento depende del sistema de archivos: en NTFS (HDD externo) la primera
+  indexación tarda decenas de segundos; la caché de `ffprobe` y SQLite reducen las
+  siguientes aperturas.
+- El canal de demostración usa tonos en lugar de voces TTS reales; el canal real usa los
+  WAV de Qwen3-TTS tal como están en disco.

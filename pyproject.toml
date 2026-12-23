@@ -1,0 +1,21 @@
+[project]
+name = "meridiano-system"
+version = "1.0.0"
+description = "Sistema de escritorio para la producción y memoria del canal de documentales MERIDIANO (PyQt6 + SQLite + Git local)."
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [
+  { name = "Jaime Adolfo Crispi Torres", role = "Diseño de producto y dirección" },
+]
+dependencies = [
+  "PyQt6>=6.7,<7",
+  "markdown>=3.5,<4",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "Pillow>=10"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"

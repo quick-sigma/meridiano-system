@@ -1,0 +1,12 @@
+=== CITA / ATRIBUCIÓN (formato TASL) ===
+Título: Última estrella
+Autor: Estudio MERIDIANO (demo)
+Fuente: https://example.org/meridiano-demo/musica/cierre
+Licencia: CC0 1.0 (dominio público) — pista sintética de demostración
+Fecha de consulta: 2026-12-23
+Tipo: musica
+Episodio: demo
+Cambios: ninguno
+Comprobante: Musica/comprobantes/demo_cierre.txt
+Cita sugerida: "Última estrella" por Estudio MERIDIANO (demo) — https://example.org/meridiano-demo/musica/cierre — CC0 1.0.
+Crédito en pantalla: Estudio MERIDIANO (demo) — Última estrella

@@ -1,0 +1,20 @@
+{
+  "id": "cap1b01",
+  "chapter": "cap1",
+  "chapter_title": "La luz que llega",
+  "text": "Mira el cielo de mediodía. Ese azul no está pintado en ninguna parte: nace del encuentro entre la luz del sol y las moléculas del aire.",
+  "tts_text": "Mira el cielo de mediodía. Ese azul no está pintado en ninguna parte: nace del encuentro entre la luz del sol y las moléculas del aire.",
+  "chunks": [
+    "Mira el cielo de mediodía. Ese azul no está pintado en ninguna part",
+    "e: nace del encuentro entre la luz del sol y las moléculas del aire."
+  ],
+  "n_chunks": 2,
+  "dur": 3.0,
+  "sr": 24000,
+  "words": 26,
+  "wps": 8.67,
+  "gen_s": 2.7,
+  "voice": "canal-v1",
+  "temp": 0.68,
+  "engine": "faster-qwen3-tts-0.5.4 / Qwen3-TTS-12Hz-0.6B-Base bf16 / xvec_only (demo)"
+}

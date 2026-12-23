@@ -1,0 +1,12 @@
+=== CITA / ATRIBUCIÓN (formato TASL) ===
+Título: Capas de la atmósfera terrestre (animación de demostración)
+Autor: Observatorio Demo
+Fuente: https://example.org/meridiano-demo/clip-atmosfera
+Licencia: CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)
+Fecha de consulta: 2026-12-23
+Tipo: video
+Episodio: EP01
+Cambios: fragmento breve, sin audio original, con crédito en pantalla
+Comprobante: Videos/01_El_color_del_cielo/ep01_clip_atmosfera_tierra_demo.mp4.info.txt
+Cita sugerida: "Capas de la atmósfera terrestre (animación de demostración)" por Observatorio Demo — https://example.org/meridiano-demo/clip-atmosfera — CC BY 4.0.
+Crédito en pantalla: Observatorio Demo — Capas de la atmósfera

@@ -1,0 +1,20 @@
+{
+  "id": "cap1b02",
+  "chapter": "cap1",
+  "chapter_title": "La sombra que gira",
+  "text": "Cada ciudad tenía su propio mediodía. Solo cuando los trenes empezaron a cruzar países hizo falta una hora común.",
+  "tts_text": "Cada ciudad tenía su propio mediodía. Solo cuando los trenes empezaron a cruzar países hizo falta una hora común.",
+  "chunks": [
+    "Cada ciudad tenía su propio mediodía. Solo cuando los tr",
+    "enes empezaron a cruzar países hizo falta una hora común."
+  ],
+  "n_chunks": 2,
+  "dur": 3.4,
+  "sr": 24000,
+  "words": 19,
+  "wps": 5.59,
+  "gen_s": 3.1,
+  "voice": "canal-v1",
+  "temp": 0.68,
+  "engine": "faster-qwen3-tts-0.5.4 / Qwen3-TTS-12Hz-0.6B-Base bf16 / xvec_only (demo)"
+}

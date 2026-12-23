@@ -1,0 +1,20 @@
+{
+  "id": "cap1b01",
+  "chapter": "cap1",
+  "chapter_title": "La sombra que gira",
+  "text": "Antes de los relojes, el tiempo se leía en el suelo. Una vara clavada en la tierra proyectaba una sombra que giraba con el sol y dividía el día en horas.",
+  "tts_text": "Antes de los relojes, el tiempo se leía en el suelo. Una vara clavada en la tierra proyectaba una sombra que giraba con el sol y dividía el día en horas.",
+  "chunks": [
+    "Antes de los relojes, el tiempo se leía en el suelo. Una vara clavada en la ",
+    "tierra proyectaba una sombra que giraba con el sol y dividía el día en horas."
+  ],
+  "n_chunks": 2,
+  "dur": 3.0,
+  "sr": 24000,
+  "words": 31,
+  "wps": 10.33,
+  "gen_s": 2.7,
+  "voice": "canal-v1",
+  "temp": 0.68,
+  "engine": "faster-qwen3-tts-0.5.4 / Qwen3-TTS-12Hz-0.6B-Base bf16 / xvec_only (demo)"
+}

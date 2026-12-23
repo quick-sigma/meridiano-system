@@ -1,0 +1,20 @@
+{
+  "id": "cap1b02",
+  "chapter": "cap1",
+  "chapter_title": "La luz que llega",
+  "text": "La luz blanca viaja con muchas longitudes de onda. Las moléculas del aire dispersan mucho más el azul que el rojo: es la dispersión de Rayleigh.",
+  "tts_text": "La luz blanca viaja con muchas longitudes de onda. Las moléculas del aire dispersan mucho más el azul que el rojo: es la dispersión de Rayleigh.",
+  "chunks": [
+    "La luz blanca viaja con muchas longitudes de onda. Las moléculas del air",
+    "e dispersan mucho más el azul que el rojo: es la dispersión de Rayleigh."
+  ],
+  "n_chunks": 2,
+  "dur": 3.4,
+  "sr": 24000,
+  "words": 26,
+  "wps": 7.65,
+  "gen_s": 3.1,
+  "voice": "canal-v1",
+  "temp": 0.68,
+  "engine": "faster-qwen3-tts-0.5.4 / Qwen3-TTS-12Hz-0.6B-Base bf16 / xvec_only (demo)"
+}

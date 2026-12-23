@@ -1,0 +1,10 @@
+{
+  "episode": "EP02",
+  "title": "La forma del viento",
+  "subtitle": "Cómo se dibuja lo invisible",
+  "question": "¿Cómo se dibuja el viento si nadie lo puede ver?",
+  "status": "Programado",
+  "description": "Un documental de demostración sobre mapas de viento, presión y líneas de corriente.",
+  "youtube_url": "https://example.org/meridiano-demo/ep02",
+  "estimated_duration": "31:05"
+}

@@ -1,0 +1,20 @@
+{
+  "id": "cap2b01",
+  "chapter": "cap2",
+  "chapter_title": "El azul que se escapa",
+  "text": "Al atardecer, la luz recorre un camino más largo. El azul se dispersa por el camino y lo que llega hasta tus ojos es sobre todo naranja y rojo.",
+  "tts_text": "Al atardecer, la luz recorre un camino más largo. El azul se dispersa por el camino y lo que llega hasta tus ojos es sobre todo naranja y rojo.",
+  "chunks": [
+    "Al atardecer, la luz recorre un camino más largo. El azul se dispersa p",
+    "or el camino y lo que llega hasta tus ojos es sobre todo naranja y rojo."
+  ],
+  "n_chunks": 2,
+  "dur": 3.2,
+  "sr": 24000,
+  "words": 29,
+  "wps": 9.06,
+  "gen_s": 2.9,
+  "voice": "canal-v1",
+  "temp": 0.68,
+  "engine": "faster-qwen3-tts-0.5.4 / Qwen3-TTS-12Hz-0.6B-Base bf16 / xvec_only (demo)"
+}

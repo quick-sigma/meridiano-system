@@ -1,0 +1,66 @@
+{
+  "episode": "EP02",
+  "title": "La forma del viento",
+  "subtitle": "Cómo se dibuja lo invisible",
+  "channel": "MERIDIANO",
+  "version": "demo-1.0",
+  "created": "2026-12-23",
+  "language": "es",
+  "voice": "canal-v1",
+  "total_words": 70,
+  "estimated_duration": "31:05",
+  "chapters": [
+    {
+      "id": "cap1",
+      "title": "Líneas de corriente",
+      "question": "¿Cómo se representa algo invisible?",
+      "mood": "descubrimiento",
+      "start": "00:00",
+      "end": "15:30",
+      "words": 48,
+      "beats": [
+        {
+          "id": "cap1b01",
+          "idx": 1,
+          "start": "00:00",
+          "end": "00:00",
+          "start_s": 0,
+          "end_s": 3,
+          "words": 28,
+          "text": "El viento no se ve. Se ve lo que mueve: la hierba, las nubes, el polvo. Para estudiarlo, la meteorología inventó una forma de dibujarlo: líneas de corriente."
+        },
+        {
+          "id": "cap1b02",
+          "idx": 2,
+          "start": "00:00",
+          "end": "00:00",
+          "start_s": 0,
+          "end_s": 3,
+          "words": 20,
+          "text": "Un mapa del viento es una traducción. Cada flecha resume millones de moléculas de aire empujando en la misma dirección."
+        }
+      ]
+    },
+    {
+      "id": "cap2",
+      "title": "Presión y giro",
+      "question": "¿Por qué el viento gira alrededor de las borrascas?",
+      "mood": "asombro",
+      "start": "15:30",
+      "end": "31:05",
+      "words": 22,
+      "beats": [
+        {
+          "id": "cap2b01",
+          "idx": 1,
+          "start": "00:00",
+          "end": "00:00",
+          "start_s": 0,
+          "end_s": 3,
+          "words": 22,
+          "text": "Las diferencias de presión ponen el aire en movimiento. Y la rotación de la Tierra lo desvía: por eso los ciclones giran."
+        }
+      ]
+    }
+  ]
+}

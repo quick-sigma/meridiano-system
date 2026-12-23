@@ -1,0 +1,32 @@
+# Datos locales y estado de ejecución
+data/
+data_demo/
+*.sqlite3
+*.sqlite3-*
+*.db
+*.db-*
+
+# Entornos y cachés
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+*.egg-info/
+dist/
+build/
+
+# Sistema
+.DS_Store
+Thumbs.db
+*.swp
+*.tmp
+*.tmp_system
+core
+core.*
+
+# Notas privadas
+*.local.md
+.env

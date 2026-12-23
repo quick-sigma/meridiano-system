@@ -1,0 +1,20 @@
+{
+  "id": "cap2b02",
+  "chapter": "cap2",
+  "chapter_title": "El azul que se escapa",
+  "text": "La próxima vez que mires un atardecer, recuerda: estás viendo lo que queda de la luz después de un viaje de cientos de kilómetros por el aire.",
+  "tts_text": "La próxima vez que mires un atardecer, recuerda: estás viendo lo que queda de la luz después de un viaje de cientos de kilómetros por el aire.",
+  "chunks": [
+    "La próxima vez que mires un atardecer, recuerda: estás viendo lo que qu",
+    "eda de la luz después de un viaje de cientos de kilómetros por el aire."
+  ],
+  "n_chunks": 2,
+  "dur": 3.6,
+  "sr": 24000,
+  "words": 27,
+  "wps": 7.5,
+  "gen_s": 3.2,
+  "voice": "canal-v1",
+  "temp": 0.68,
+  "engine": "faster-qwen3-tts-0.5.4 / Qwen3-TTS-12Hz-0.6B-Base bf16 / xvec_only (demo)"
+}

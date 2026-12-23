@@ -1,0 +1,45 @@
+{
+  "episode": "EP03",
+  "title": "El mapa del tiempo",
+  "subtitle": "Medir el día antes de los relojes",
+  "channel": "MERIDIANO",
+  "version": "demo-1.0",
+  "created": "2026-12-23",
+  "language": "es",
+  "voice": "canal-v1",
+  "total_words": 50,
+  "estimated_duration": "18:40",
+  "chapters": [
+    {
+      "id": "cap1",
+      "title": "La sombra que gira",
+      "question": "¿Cómo se usa una sombra para saber la hora?",
+      "mood": "descubrimiento",
+      "start": "00:00",
+      "end": "18:40",
+      "words": 50,
+      "beats": [
+        {
+          "id": "cap1b01",
+          "idx": 1,
+          "start": "00:00",
+          "end": "00:00",
+          "start_s": 0,
+          "end_s": 3,
+          "words": 31,
+          "text": "Antes de los relojes, el tiempo se leía en el suelo. Una vara clavada en la tierra proyectaba una sombra que giraba con el sol y dividía el día en horas."
+        },
+        {
+          "id": "cap1b02",
+          "idx": 2,
+          "start": "00:00",
+          "end": "00:00",
+          "start_s": 0,
+          "end_s": 3,
+          "words": 19,
+          "text": "Cada ciudad tenía su propio mediodía. Solo cuando los trenes empezaron a cruzar países hizo falta una hora común."
+        }
+      ]
+    }
+  ]
+}

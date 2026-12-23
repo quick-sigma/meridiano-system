@@ -1,0 +1,20 @@
+[
+  {
+    "track": "descubrimiento",
+    "start": 1.0,
+    "dur": 6.0,
+    "src": 0.0
+  },
+  {
+    "track": "asombro",
+    "start": 7.0,
+    "dur": 6.0,
+    "src": 0.0
+  },
+  {
+    "track": "cierre",
+    "start": 13.0,
+    "dur": 5.0,
+    "src": 0.0
+  }
+]

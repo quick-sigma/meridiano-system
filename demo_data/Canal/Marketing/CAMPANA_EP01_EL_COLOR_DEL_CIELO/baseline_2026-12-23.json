@@ -1,0 +1,25 @@
+{
+  "capturado_en": "2026-12-23T10:00:00-03:00",
+  "nota": "Datos sintéticos de demostración.",
+  "youtube_canal": {
+    "suscriptores": 42,
+    "shorts_publicados": 2
+  },
+  "youtube_ep01": {
+    "vistas": 18,
+    "horas_reproduccion": 2.1,
+    "impresiones": 320,
+    "ctr_pct": 5.6,
+    "retencion_pct": 21.0
+  },
+  "youtube_shorts": {
+    "vistas_totales": 640,
+    "retencion_media_pct": 62.0
+  },
+  "tiktok": {
+    "seguidores": 210,
+    "vistas": 480,
+    "likes": 64
+  },
+  "observaciones": "Línea base de ejemplo para la campaña de demostración."
+}

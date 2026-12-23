@@ -1,0 +1,20 @@
+{
+  "id": "cap2b01",
+  "chapter": "cap2",
+  "chapter_title": "Presión y giro",
+  "text": "Las diferencias de presión ponen el aire en movimiento. Y la rotación de la Tierra lo desvía: por eso los ciclones giran.",
+  "tts_text": "Las diferencias de presión ponen el aire en movimiento. Y la rotación de la Tierra lo desvía: por eso los ciclones giran.",
+  "chunks": [
+    "Las diferencias de presión ponen el aire en movimiento. Y la",
+    " rotación de la Tierra lo desvía: por eso los ciclones giran."
+  ],
+  "n_chunks": 2,
+  "dur": 3.2,
+  "sr": 24000,
+  "words": 22,
+  "wps": 6.88,
+  "gen_s": 2.9,
+  "voice": "canal-v1",
+  "temp": 0.68,
+  "engine": "faster-qwen3-tts-0.5.4 / Qwen3-TTS-12Hz-0.6B-Base bf16 / xvec_only (demo)"
+}

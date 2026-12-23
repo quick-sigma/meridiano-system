@@ -1,0 +1,295 @@
+# Prompts y diseño del programa
+
+> **Autoría del diseño:** Jaime Adolfo Crispi Torres (director del canal MERIDIANO).
+> La idea, el diseño funcional, la organización en secciones y pestañas, las correcciones
+> y las ampliaciones de este programa son suyas. OpenCode actuó como implementador
+> (arquitectura de software, código PyQt6, SQLite y Git) bajo esas instrucciones.
+>
+> Este documento conserva **literalmente** los prompts originales y, a continuación,
+> su versión **corregida y extendida** para dejar constancia clara de quién diseñó el
+> programa y de cómo se tradujo el diseño a la primera versión.
+
+---
+
+## 1. Prompts originales (texto literal de Jaime)
+
+### 1.1. Prompt inicial — diseño de System
+
+```text
+Quiero pasar a una fase mas profesional y crear un sistema que sirva de proyecto de portafolio para la creación de contenido.
+
+Para ello crea una interfaz de escritorio en una nueva carpeta llamada System. La idea es que sigamos pudiendo utilizar opencode esta interfaz es para la comunicación, actualizaciones y visualizacion. Para ello vamos a organizar todo en pestañas con tabs. El nivel superior en proyectos que tengan el thumbnail del video al hacer click tenemos una interfaz con un sidebar con secciones, cada sección a su vez tiene pestañas
+
+Categoria 1: Contenido. Contiene todos los contenidos que se usan como materia prima para el video y tiene una serie de pestañas:
+- Clips de video, son todos los clips de video y si se clickean hay una vista previa. Metadatos: Creador, Fuente, Duración, Formato (todos los metadatos de video). Si son de creación propia, la fecha de creación una descripción etc. 
+- Clips de voz, son todos los clips de voz tts generados con qwentts con todos los metadatos del audio.
+- Musica: Todos los metadatos y atribuciones
+- Papers y fuentes: Todas las fuentes anotadas y organizadas, si tienen pdf adjuntarlo si no poner el link
+- Guión: El guión en markdown
+
+Cada uno de estas categorias tienen una forma de adjuntar comentarios que se guardan en el disco para poder ejercer cambios, correcciones, o cualquier cosa que se me ocurra. 
+
+Categoria 2: Marketing
+
+Cuentas conectadas, redes sociales de publicación, estrategias de contenido, evaluaciones e informes pedidos a la IA se almacenaran aqui con pestañas para cada una
+
+Categoria 3: Prevista. Una previsualizacion del video con posibilidad de anotaciones que puedes leer posteriormente
+
+Categoria 4: Comentarios y respuestas. Comentarios clasificados por tipo de comentario y una interfaz donde pueda responder a cada uno.
+
+Crea la interfaz en Python con PyQT subelo a github y crea una carpeta docs donde vallas poniendo mis prompts corregidos y extendidos para dejar claro que yo hice el diseño del programa, cualquier imagen que te adjunte ponla aqui igual.
+
+Crea la primera version
+```
+
+### 1.2. Ampliación — nivel superior Memoria
+
+```text
+Tambien en un nivel superior pon memoria, para los recuerdos que te pido recordar, identidiad del canal, mascota, descripcion, el tratado del canal etc
+```
+
+### 1.3. Regla transversal — edición manual
+
+```text
+Todo editable manualmente
+```
+
+### 1.4. Decisión de publicación
+
+```text
+El repositorio es publico dado a que es un proyecto de portafolio
+```
+
+### 1.5. Persistencia y versionado de assets
+
+```text
+Usa sqlite como base de datos y crea un sistema de archivos con backend en git que permita hacer versiones de todos los assets y reversalas de manera local
+```
+
+---
+
+## 2. Prompt corregido y extendido (especificación v1.0)
+
+> **Nota de autoría.** Esta versión corrige ortografía y tecnicismos, ordena los requisitos
+> y añade criterios de aceptación verificables. **No cambia el diseño ni la autoría:**
+> todas las decisiones funcionales provienen de los prompts de la sección 1. Las
+> concreciones técnicas (PyQt6, esquema SQLite, repositorio Git bare aislado, nombres de
+> archivos) son la propuesta de implementación de OpenCode para cumplir ese diseño.
+
+### 2.1. Objetivo
+
+Crear **MERIDIANO System**, una aplicación de escritorio en Python + PyQt6 que sirva como
+**proyecto de portafolio** y como centro de trabajo del canal de contenido: visualización,
+comunicación con OpenCode, edición manual, versionado local de assets y memoria del canal.
+
+### 2.2. Nivel superior y navegación
+
+La aplicación tiene dos destinos en el nivel superior, accesibles desde una barra lateral
+fina de navegación:
+
+1. **Proyectos** — rejilla de tarjetas de proyecto; cada tarjeta muestra la **miniatura del
+   video** (con estado, episodio y duración), título, pregunta específica, número de
+   capítulos/palabras y métricas de materia prima. Al hacer clic se entra al proyecto.
+2. **Memoria** — recuerdos del director, identidad del canal, descripción, mascota
+   (Pedernal), tratado del canal y preferencias de contenido.
+
+Dentro de un proyecto, la interfaz tiene un **sidebar de secciones** y cada sección se
+organiza con **pestañas (tabs)** en la zona principal:
+
+| Sección del sidebar | Pestañas |
+|---|---|
+| **01 Contenido** | Clips de video · Clips de voz · Música · Papers y fuentes · Guión |
+| **02 Marketing** | Cuentas conectadas · Redes sociales · Estrategia de contenido · Evaluaciones e informes IA |
+| **03 Previsualización** | Visor de video con anotaciones (tiempo y zona) y timeline de marcadores |
+| **04 Comentarios y respuestas** | Bandeja clasificada por tipo (preguntas, correcciones, sugerencias, elogios, spam/otros, respondidos) con editor de respuesta |
+
+### 2.3. Sección Contenido
+
+Todos los activos se leen de la carpeta real del canal y se indexan en SQLite. Cada
+categoría permite **comentarios** ligados al elemento seleccionado o a toda la sección,
+guardados en disco y exportados a la bandeja de OpenCode.
+
+- **Clips de video**
+  - Lista todos los clips de `Videos/<episodio>/` e `Imagenes/<episodio>/`.
+  - Al seleccionar un clip se muestra **vista previa reproducible** (con póster de respaldo).
+  - Metadatos completos: creador/autor, fuente/URL, licencia, fecha, duración, formato,
+    resolución, fps, códecs de video/audio, frecuencia de muestreo, canales, bitrate,
+    tamaño, contenedor, píxel format, ruta, comprobante y atribución.
+  - Si es de **creación propia**: creador MERIDIANO, fecha de creación, descripción,
+    capítulo y origen «Creación propia». Si es material externo o archivo: procedencia,
+    cambios, crédito en pantalla y cita sugerida (sidecar TASL).
+  - Filtros por origen (propia, externa, archivo) y búsqueda.
+- **Clips de voz**
+  - Todos los WAV de `Documentales/<episodio>/audio/voz/` generados con Qwen3-TTS
+    (`faster-qwen3-tts`), con su sidecar JSON y manifiesto.
+  - Reproductor con **forma de onda** y todos los metadatos de audio: beat, capítulo,
+    texto narrado, voz, motor, temperatura, duración, palabras, velocidad (palabras/s),
+    fragmentos, muestreo, canales, resolución, códec, bitrate, tamaño, fecha y archivo.
+  - Búsqueda y filtro por capítulo.
+- **Música**
+  - Biblioteca de `Musica/` con metadatos y atribuciones de `LICENCIAS.md` y sidecars.
+  - Mood, autor, título, licencia, URL, fecha, crédito, cita sugerida, comprobante,
+    episodios donde se usa, cues del episodio actual (inicio, duración y total) y ficha
+    técnica de audio. Indica si la pista se usa en el episodio del proyecto.
+- **Papers y fuentes**
+  - Convierte las tablas de `FUENTES.md` en fuentes organizadas por grupo y nivel
+    (A = primaria, B = revisión académica, C = prensa/contexto).
+  - Cada fuente muestra título, anotación («qué dato sostiene»), valor narrado si existe,
+    URL(s), código, fecha de consulta y notas.
+  - **PDF adjunto:** si hay un PDF emparejado en el episodio se abre desde la ficha; si no,
+    se muestra el enlace y se ofrece **Adjuntar PDF** (se copia a
+    `Documentales/<episodio>/fuentes_pdf/` y se versiona en Git).
+  - Filtro por nivel y búsqueda.
+- **Guión**
+  - Visor Markdown con pestañas para los guiones disponibles (`GUION_LITERARIO_ES.md`,
+    `GUION_ES.md`, `GUION_EN.md`, etc.).
+  - Edición manual en el visor, guardado en disco y **versionado automático en Git** del
+    contenido anterior; historial y restauración desde la propia interfaz.
+
+### 2.4. Marketing
+
+- **Cuentas conectadas:** tarjetas de YouTube, TikTok, Reddit u otras, con estado, handle,
+  URL, métricas y notas; altas, bajas y edición manual. Se guardan en SQLite.
+- **Redes sociales:** publicaciones del episodio (video largo, Shorts, TikTok, etc.)
+  detectadas de la campaña y editables; agrupadas por plataforma, con estado, enlace
+  copiable y apertura externa.
+- **Estrategia de contenido:** documentos de `Marketing/` (estrategia general, vías de
+  difusión y campaña del episodio) en Markdown, con edición manual y versionado Git;
+  posibilidad de crear documentos nuevos de estrategia.
+- **Evaluaciones e informes IA:** repositorio de informes (evaluaciones, informes pedidos
+  a la IA, análisis, actas) con título, tipo, fecha, resumen ejecutivo y cuerpo Markdown;
+  alta, edición, borrado, exportación `.md`, copia y siembra automática de una línea base
+  si existe `baseline_*.json` en la campaña.
+
+### 2.5. Previsualización (corrección de «Prevista»)
+
+- Reproductor del video del episodio: export final, Shorts o video elegido manualmente
+  (selector de fuente guardado por proyecto).
+- **Anotaciones** guardadas en SQLite y exportadas a la bandeja de OpenCode:
+  - instante de tiempo (se toma del reproductor),
+  - tipo (corrección, visual, audio, ritmo, idea, elogio, otro),
+  - texto,
+  - **zona opcional** dibujada arrastrando sobre el fotograma (coordenadas normalizadas
+    x, y, w, h) que se dibuja como overlay en el video,
+  - estado abierta/resuelta, edición y borrado.
+- Timeline con marcadores por color; al hacer clic en un marcador o en una tarjeta se salta
+  al instante correspondiente.
+- La lista se actualiza al instante y OpenCode puede leer las anotaciones abiertas en
+  `exports/opencode_inbox.md`.
+
+### 2.6. Comentarios y respuestas
+
+- Bandeja de comentarios de audiencia (YouTube, TikTok, Instagram, etc.) clasificados por
+  **tipo**: pregunta, corrección, sugerencia, elogio, spam, otro.
+- Pestañas: Todos, Preguntas, Correcciones, Sugerencias, Elogios, Spam/otros y Respondidos,
+  con contadores.
+- Selección de un comentario → ficha con autor, plataforma, pieza, fecha, tipo, estado y
+  cuerpo; editor de respuesta con plantillas rápidas, guardado de borrador, «Guardar y
+  marcar respondido», archivar/reabrir, copiar respuesta y eliminar.
+- Alta/edición manual de comentarios. No publica en redes externas: prepara y guarda la
+  respuesta para copiarla; el contrato con OpenCode queda en la bandeja.
+
+### 2.7. Memoria (nivel superior)
+
+- **Recuerdos:** CRUD de recuerdos (título, categoría, cuerpo, etiquetas, fijar arriba),
+  búsqueda, filtro por categoría, exportación a `exports/memoria_para_opencode.md` y
+  `exports/opencode_inbox.md`. Se siembran recuerdos fundacionales reales del canal.
+- **Identidad del canal:** ficha editable con nombre, lema (ES/EN), descripción, audiencia,
+  voz, mascota, duración, idiomas, cadencia, propósito, handle, URLs y paleta visual.
+- **Pedernal:** imagen de referencia, esencia, personalidad, material, rasgos, relación con
+  la voz, usos, reglas de consistencia y prompt canónico; todo editable.
+- **Tratado del canal** (`Brand/TRATADO_DEL_CANAL.md`) y **Preferencias de contenido**
+  (`memory/preferencias_contenido.md`): visor Markdown editable con historial Git.
+
+### 2.8. Edición manual universal
+
+Todo lo mostrado puede editarse desde la interfaz:
+
+- metadatos descriptivos de clips, voces, música y fuentes (campos comunes + campos extra
+  `clave: valor`); los metadatos técnicos derivados del archivo se recalculan al reindexar;
+- guiones, tratado, preferencias, estrategias y campañas (archivos Markdown reales);
+- proyecto (título, subtítulo, pregunta, estado, descripción, URL, miniatura, duración);
+- cuentas, publicaciones, informes, comentarios, anotaciones, respuestas y recuerdos;
+- identidad y ficha de Pedernal.
+
+Los overrides de metadatos y de proyecto viven en SQLite, sobreviven a las resincronizaciones
+y se listan en la bandeja de OpenCode.
+
+### 2.9. Persistencia: SQLite + sistema de archivos versionado en Git local
+
+- **SQLite** (`data/system.sqlite3` o `data_demo/system.sqlite3`): proyectos indexados,
+  assets y overrides, comentarios, anotaciones, comentarios de redes, cuentas, informes,
+  memorias, versiones Git de assets y actividad.
+- **Git local de assets** (`data/assets.git`, repositorio *bare* aislado cuyo work-tree es
+  la raíz del canal):
+  - crear versión de cualquier asset/documento = `git add` + `git commit` real;
+  - historial por archivo con commit, mensaje, tamaño, sha256, autor y fecha;
+  - restaurar una versión = se guarda automáticamente el estado actual (si difiere), se
+    escribe el contenido histórico con `git show <commit>:<ruta>` y se registra una nueva
+    versión de trabajo; la restauración es reversible;
+  - al guardar un Markdown editado en la app se versiona automáticamente el contenido
+    anterior;
+  - CLI (`scripts/asset_cli.py`) para `snapshot`, `versions`, `restore`, `inbox`, `export`
+    y `sync`.
+- **Bandeja de OpenCode:** archivos de texto generados en cada cambio:
+  `exports/opencode_inbox.md`, `exports/opencode_inbox.json`,
+  `exports/memoria_para_opencode.md` y `exports/estado_sistema.json`.
+
+### 2.10. Comunicación con OpenCode
+
+La interfaz no reemplaza a OpenCode: lo alimenta. Los comentarios, anotaciones, respuestas
+pendientes, memorias y metadatos editados se exportan a texto plano legible; OpenCode los
+lee, ejecuta cambios en el canal y puede actualizar estados en SQLite. El flujo está
+descrito en `OPENCODE.md` y `docs/OPENCODE.md`.
+
+### 2.11. Entrega, documentación y repositorio
+
+- Código en Python con **PyQt6** dentro de la carpeta `System/`.
+- Repositorio **público** en GitHub como pieza de portafolio.
+- Carpeta `docs/` con prompts originales, prompts corregidos y extendidos, autoría del
+  diseño, arquitectura, manual, flujo OpenCode, roadmap, capturas y espacio para imágenes
+  adjuntas.
+- Canal de demostración sintético incluido para que el repositorio funcione sin los assets
+  privados del canal real.
+
+### 2.12. Criterios de aceptación v1.0
+
+1. `python main.py` (o `./run.sh`) abre la interfaz con el tema MERIDIANO.
+2. Nivel superior: Proyectos con miniaturas reales + Memoria.
+3. Proyecto: sidebar de 4 secciones y pestañas internas según la tabla anterior.
+4. Se listan clips, voces, música, fuentes y guiones reales del canal con sus metadatos;
+   la música distingue pistas usadas en el episodio; las fuentes con PDF lo abren y las
+   que no lo tienen muestran el enlace.
+5. Comentarios por elemento/sección guardados en disco y exportados a la bandeja.
+6. Marketing con cuentas, publicaciones, estrategia editable e informes.
+7. Previsualización reproducible con anotaciones por tiempo y zona, persistidas y exportadas.
+8. Comentarios de audiencia clasificados por tipo con respuesta guardada.
+9. Memoria editable con recuerdos, identidad, Pedernal, tratado y preferencias.
+10. Edición manual de metadatos, proyecto y documentos con persistencia.
+11. SQLite operativo y versionado/restauración Git local funcionando (UI + CLI + tests).
+12. Pruebas automatizadas en verde y documentación completa en `docs/`.
+
+---
+
+## 3. Correcciones editoriales aplicadas al prompt
+
+| Texto original | Corrección | Motivo |
+|---|---|---|
+| «Categoria» | «Categoría» | Ortografía |
+| «Prevista» (Categoría 3) | «Previsualización» | Se conserva la intención: vista previa del video con anotaciones |
+| «qwentts» | «Qwen3-TTS» | Nombre correcto del motor de voz del canal |
+| «Musica» | «Música» | Ortografía |
+| «identidiad» | «Identidad» | Ortografía |
+| «vallas» | «Vayas» | Ortografía |
+| «reversalas» | «Revertirlas» | Precisión técnica: restaurar versiones anteriores |
+| «subelo» | «Súbelo» | Ortografía |
+| «PyQT» | «PyQt6» | La implementación usa PyQt6 (Qt 6) |
+
+Ninguna corrección altera el diseño original de Jaime; solo fija la terminología.
+
+## 4. Imágenes adjuntas
+
+En esta conversación no se adjuntaron imágenes al prompt. Cualquier imagen que Jaime
+adjunte en el futuro se guardará en `docs/imagenes_adjuntas/` (ver el README de esa carpeta)
+y se referenciará desde este documento, manteniendo la carpeta `docs/` como archivo único
+del diseño.

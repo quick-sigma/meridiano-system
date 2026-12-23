@@ -1,0 +1,76 @@
+{
+  "episode": "EP01",
+  "title": "El color del cielo",
+  "subtitle": "Cómo la luz del sol se convierte en atardecer",
+  "channel": "MERIDIANO",
+  "version": "demo-1.0",
+  "created": "2026-12-23",
+  "language": "es",
+  "voice": "canal-v1",
+  "total_words": 108,
+  "estimated_duration": "24:18",
+  "chapters": [
+    {
+      "id": "cap1",
+      "title": "La luz que llega",
+      "question": "¿De qué está hecha la luz del sol?",
+      "mood": "descubrimiento",
+      "start": "00:00",
+      "end": "11:00",
+      "words": 52,
+      "beats": [
+        {
+          "id": "cap1b01",
+          "idx": 1,
+          "start": "00:00",
+          "end": "00:00",
+          "start_s": 0,
+          "end_s": 3,
+          "words": 26,
+          "text": "Mira el cielo de mediodía. Ese azul no está pintado en ninguna parte: nace del encuentro entre la luz del sol y las moléculas del aire."
+        },
+        {
+          "id": "cap1b02",
+          "idx": 2,
+          "start": "00:00",
+          "end": "00:00",
+          "start_s": 0,
+          "end_s": 3,
+          "words": 26,
+          "text": "La luz blanca viaja con muchas longitudes de onda. Las moléculas del aire dispersan mucho más el azul que el rojo: es la dispersión de Rayleigh."
+        }
+      ]
+    },
+    {
+      "id": "cap2",
+      "title": "El azul que se escapa",
+      "question": "¿Por qué el horizonte se vuelve naranja?",
+      "mood": "asombro",
+      "start": "11:00",
+      "end": "24:18",
+      "words": 56,
+      "beats": [
+        {
+          "id": "cap2b01",
+          "idx": 1,
+          "start": "00:00",
+          "end": "00:00",
+          "start_s": 0,
+          "end_s": 3,
+          "words": 29,
+          "text": "Al atardecer, la luz recorre un camino más largo. El azul se dispersa por el camino y lo que llega hasta tus ojos es sobre todo naranja y rojo."
+        },
+        {
+          "id": "cap2b02",
+          "idx": 2,
+          "start": "00:00",
+          "end": "00:00",
+          "start_s": 0,
+          "end_s": 3,
+          "words": 27,
+          "text": "La próxima vez que mires un atardecer, recuerda: estás viendo lo que queda de la luz después de un viaje de cientos de kilómetros por el aire."
+        }
+      ]
+    }
+  ]
+}
