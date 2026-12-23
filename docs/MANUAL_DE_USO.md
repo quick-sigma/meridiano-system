@@ -21,6 +21,11 @@ python3 -m venv .venv
 - La primera apertura analiza los videos con `ffprobe` (puede tardar; se muestra una
   pantalla de carga con progreso) y guarda la caché. Las siguientes aperturas son rápidas.
 - `./run.sh --version` imprime la versión. También puede usarse `python main.py`.
+- **Arranque verificado (recomendado):** `python3 scripts/start_system.py`; acepta `--demo`,
+  `--status`, `--stop`, `--dry-run`, `--canal`, `--data-dir`, `--python`, `--wait` y
+  `--min-free-mb`. Comprueba el intérprete con PyQt6, la pantalla y el espacio libre, evita
+  duplicados y verifica la ventana con `wmctrl`; el log queda en `data/logs/system_ui.log`.
+  La skill `iniciar-meridiano-system` describe este flujo para OpenCode.
 
 ## 2. Pantalla inicial: Proyectos
 
@@ -283,8 +288,8 @@ cd System
 # reinicia OpenCode
 ```
 
-- El instalador copia las skills `meridiano-system`, `meridiano-assets-git` y
-  `meridiano-memoria` a `~/.config/opencode/skills/` y agrega el servidor local
+- El instalador copia las skills `iniciar-meridiano-system`, `meridiano-system`,
+  `meridiano-assets-git` y `meridiano-memoria` a `~/.config/opencode/skills/` y agrega el servidor local
   `meridiano-system` a `~/.config/opencode/opencode.json` (con respaldo previo).
 - En OpenCode, pide por ejemplo: «Usa overview e inbox del MCP `meridiano-system` y atiende
   los comentarios abiertos». Las herramientas aparecen con el prefijo del servidor

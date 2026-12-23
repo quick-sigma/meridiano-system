@@ -35,8 +35,8 @@ se exporta a una **bandeja de texto plano** que OpenCode puede leer y ejecutar.
   seleccionado o por sección, guardados en SQLite y exportados a OpenCode.
 - **Capa MCP + skills para OpenCode (v1.1):** servidor MCP local `meridiano-system` con
   43 herramientas (bandeja, comentarios, anotaciones, respuestas, informes, memoria, Git
-  local y edición manual) y 3 skills (`meridiano-system`, `meridiano-assets-git`,
-  `meridiano-memoria`) instalables con `scripts/install_opencode.py`. Ver
+  local y edición manual) y 4 skills (`iniciar-meridiano-system`, `meridiano-system`,
+  `meridiano-assets-git`, `meridiano-memoria`) instalables con `scripts/install_opencode.py`. Ver
   [`docs/MCP.md`](docs/MCP.md).
 - **Todo editable manualmente:** metadatos de cualquier asset, proyecto, guiones,
   tratado, preferencias, estrategias, informes, cuentas, publicaciones, comentarios,
@@ -124,6 +124,8 @@ cd /ruta/a/Canal/System
 ```
 
 - `./run.sh --version` muestra la versión.
+- **Arranque verificado:** `python3 scripts/start_system.py` (skill `iniciar-meridiano-system`;
+  usar `--dry-run`, `--status` o `--stop` para comprobar, ver estado o cerrar).
 - La **primera carga** indexa los videos con `ffprobe` (con pantalla de progreso y caché);
   las siguientes son rápidas.
 - El repositorio no contiene los assets privados del canal real ni bases de datos locales
@@ -177,6 +179,7 @@ $PY scripts/asset_cli.py sync --json
   `update_project`, `write_document`, `attach_pdf`). Recursos `meridiano://inbox`,
   `meridiano://memoria`, `meridiano://overview`.
 - **Skills** en `skills/` (copiadas a `~/.config/opencode/skills/`):
+  - `iniciar-meridiano-system`: abrir/verificar/cerrar la interfaz (`scripts/start_system.py`).
   - `meridiano-system`: flujo diario de bandeja, comentarios, anotaciones y respuestas.
   - `meridiano-assets-git`: versionar/restaurar assets y documentos con Git local.
   - `meridiano-memoria`: recuerdos, identidad, Pedernal, tratado y preferencias.
@@ -204,11 +207,12 @@ Contrato completo y ejemplos de escritura en [`OPENCODE.md`](OPENCODE.md),
 .venv/bin/python -m pytest
 ```
 
-20 pruebas cubren SQLite (CRUD, overrides persistentes, counts, versiones), Git local
+21 pruebas cubren SQLite (CRUD, overrides persistentes, counts, versiones), Git local
 (snapshot, restauración reversible, backup de cambios sin versionar, auto-versionado al
 guardar, PDF adjunto, rutas fuera del canal), parsers de indexación (sidecars TASL,
 tablas `FUENTES.md` heterogéneas, niveles, helpers), el flujo MCP completo por stdio
-(`tests/test_mcp.py`) y el instalador de skills/MCP (`tests/test_skills_install.py`).
+(`tests/test_mcp.py`) el instalador de skills/MCP (`tests/test_skills_install.py`) y el lanzador de arranque
+(`tests/test_start_system.py`).
 
 ## Estructura
 
@@ -223,7 +227,7 @@ System/
 │   └── ui/                       # pantallas (home, memoria, project, content, marketing, preview, responses)
 ├── assets/                       # fuentes OFL, iconos, marca
 ├── demo_data/                    # canal sintético + build_demo.py
-├── skills/                       # skills de OpenCode (3)
+├── skills/                       # skills de OpenCode (4: inicio, sistema, Git, memoria)
 ├── scripts/                      # asset_cli.py · install_opencode.py · capture_screenshots.py
 ├── tests/                        # pytest
 ├── docs/                         # prompts, diseño, arquitectura, manual, OpenCode, roadmap, capturas

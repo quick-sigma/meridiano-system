@@ -137,3 +137,11 @@ A pedido de Jaime se añadió una capa de comunicación directa entre OpenCode y
   assets y mantener la memoria del canal.
 - El diseño sigue siendo de Jaime; la implementación de la capa MCP y las skills fue
   desarrollada con OpenCode siguiendo sus prompts (`docs/PROMPTS.md`, sección 1.6 y 2.13).
+
+
+## 6. Ampliación v1.2 — skill de arranque e integración de create-video
+
+A pedido de Jaime se añadió la skill `iniciar-meridiano-system` (con `scripts/start_system.py`)
+para abrir y verificar la interfaz de forma reproducible, y se integraron los flujos de System
+dentro de la skill maestra `create-video` (contexto, reglas de integración, tabla fase → System
+y bloques System en las fases 0–12). Ver `docs/PROMPTS.md` secciones 1.7 y 2.14.

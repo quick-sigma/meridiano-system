@@ -20,7 +20,9 @@ cd System
 
 El instalador (idempotente):
 
-1. Copia las 3 skills de `System/skills/` a `~/.config/opencode/skills/`:
+1. Copia las 4 skills de `System/skills/` a `~/.config/opencode/skills/`:
+   - **`iniciar-meridiano-system`** — iniciar, verificar o cerrar la interfaz con
+     `scripts/start_system.py` (`--status`, `--dry-run`, `--stop`, `--demo`).
    - **`meridiano-system`** — operar la bandeja y el flujo de trabajo diario.
    - **`meridiano-assets-git`** — versionar y restaurar assets/documentos.
    - **`meridiano-memoria`** — recuerdos, identidad, Pedernal, tratado y preferencias.
@@ -38,6 +40,10 @@ El instalador (idempotente):
    }
    ```
 3. **Reinicia OpenCode** para que cargue el servidor y las skills nuevas.
+
+La skill `create-video` (nivel usuario) está integrada con System: lee `inbox` en cada fase,
+versiona entregables, resuelve comentarios/anotaciones y usa la memoria del canal. Su respaldo
+previo a la integración es `~/.config/opencode/skills/create-video/SKILL.md.bak-20261223-sin-system`.
 
 Opciones útiles: `--dry-run`, `--skills-dir`, `--config`, `--python`, `--channel`,
 `--data-dir`, `--demo`, `--no-skills`, `--no-mcp`.

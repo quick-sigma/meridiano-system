@@ -33,7 +33,7 @@ def test_skills_have_valid_frontmatter():
         assert meta.get("name") == d.name, (d.name, meta.get("name"))
         assert len(meta.get("description", "")) > 40
         names.add(meta["name"])
-    assert {"meridiano-system", "meridiano-assets-git", "meridiano-memoria"} <= names
+    assert {"meridiano-system", "meridiano-assets-git", "meridiano-memoria", "iniciar-meridiano-system"} <= names
 
 
 def test_installer_copies_skills_and_updates_config(tmp_path):

@@ -72,9 +72,18 @@ Usa sqlite como base de datos y crea un sistema de archivos con backend en git q
 Crea skills para ocupar el sistema y una capa de mcp para hacerlo mas facil
 ```
 
+### 1.7. Skill de arranque e integración de create-video (v1.2)
+
+```text
+Crea un skill para iniciar el sistema
+```
+
+```text
+Y modifica la skill create video para añadir los flujos del nuevo sistema
+```
 ---
 
-## 2. Prompt corregido y extendido (especificación v1.0 + ampliación v1.1)
+## 2. Prompt corregido y extendido (especificación v1.0 + ampliaciones v1.1 y v1.2)
 
 > **Nota de autoría.** Esta versión corrige ortografía y tecnicismos, ordena los requisitos
 > y añade criterios de aceptación verificables. **No cambia el diseño ni la autoría:**
@@ -312,9 +321,34 @@ operaciones de System como herramientas invocables.
 - **Pruebas**: `tests/test_mcp.py` (servidor MCP real por stdio sobre un canal temporal) y
   `tests/test_skills_install.py` (frontmatter de skills e instalador).
 - **Criterios de aceptación v1.1:** OpenCode descubre `meridiano-system_overview`,
-  `meridiano-system_inbox` y el resto de herramientas; las 3 skills aparecen disponibles;
+  `meridiano-system_inbox` y el resto de herramientas; las skills aparecen disponibles;
   el flujo completo (leer bandeja → ejecutar → versionar → resolver → responder) se puede
   hacer solo con MCP y queda documentado en `docs/MCP.md`.
+### 2.14. Skill de arranque e integración de `create-video` (v1.2)
+
+**Diseño solicitado por Jaime:** una skill para iniciar System y la integración de los flujos
+de System dentro de la skill maestra de producción `create-video`.
+
+- **Skill `iniciar-meridiano-system`** (en `System/skills/` e instalada en
+  `~/.config/opencode/skills/`):
+  - usa `scripts/start_system.py`, un lanzador verificable que elige el Python con PyQt6,
+    comprueba pantalla (`DISPLAY`/`WAYLAND_DISPLAY` + `XAUTHORITY`), exige un mínimo de
+    espacio libre en `/`, evita instancias duplicadas, lanza `main.py` desacoplado con PID y
+    log (`data/logs/system_ui.log`) y verifica la ventana con `wmctrl`.
+  - opciones: `--status`, `--stop`, `--dry-run`, `--demo`, `--canal`, `--data-dir`,
+    `--python`, `--wait`, `--min-free-mb`.
+  - la skill explica el flujo (estado → iniciar → diagnosticar fallos → no duplicar → no cerrar
+    sin permiso) y los cuidados de disco/temperatura.
+- **Skill `create-video` modificada** (respaldo `SKILL.md.bak-20261223-sin-system`):
+  - descripción y contexto obligatorio ampliados con System, MCP y skills de apoyo;
+  - sección «Flujos con MERIDIANO System (obligatorios en todas las fases)» con reglas de
+    integración (leer `inbox`, versionar antes/después, resolver comentarios/anotaciones,
+    memoria, no publicar desde System) y tabla fase → flujo en System;
+  - cada fase (0–12) incluye un bloque **System** con las acciones concretas (arranque,
+    guion/fuentes, voz, timeline, assets/créditos, animaciones, montaje, export/QA con
+    anotaciones, miniatura, documentación, publicación, Shorts y cierre/memoria).
+- **Pruebas:** `tests/test_start_system.py` (skill y `--dry-run` del lanzador);
+  total 21 pruebas en verde.
 ---
 
 ## 3. Correcciones editoriales aplicadas al prompt

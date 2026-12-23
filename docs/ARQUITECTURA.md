@@ -79,7 +79,7 @@ System/
 ├── demo_data/
 │   ├── build_demo.py          # generador determinista del canal de demostración
 │   └── Canal/                 # canal de demostración sintético (~4 MB)
-├── skills/                    # skills de OpenCode (meridiano-system, -assets-git, -memoria)
+├── skills/                    # skills de OpenCode (iniciar-, system, -assets-git, -memoria)
 ├── mcp_server.py              # lanzador del servidor MCP local (stdio)
 ├── scripts/
 │   ├── asset_cli.py           # CLI de snapshot / versions / restore / inbox
@@ -254,12 +254,13 @@ La CLI (`scripts/asset_cli.py`) permite a OpenCode o al director operar sin inte
 
 ## 9. Pruebas y calidad
 
-- `pytest` (20 pruebas): `tests/test_store.py` (CRUD y overrides), `tests/test_versions.py`
+- `pytest` (21 pruebas): `tests/test_store.py` (CRUD y overrides), `tests/test_versions.py`
   (snapshot, restauración reversible, backup de cambios sin versionar, guardado con
   auto-versionado, PDF adjunto, rutas fuera del canal), `tests/test_ingest.py` (parsers de
   sidecars, tablas FUENTES heterogéneas, niveles, helpers y matching de carpetas de
   campaña), `tests/test_mcp.py` (flujo MCP completo por stdio) y `tests/test_skills_install.py`
-  (frontmatter de skills e instalador idempotente).
+  (frontmatter de skills e instalador idempotente) y `tests/test_start_system.py` (skill de
+  arranque y `--dry-run` del lanzador).
 - `scripts/capture_screenshots.py` reproduce las capturas de `docs/capturas/` en modo real
   o demo.
 - `scripts/asset_cli.py` permite verificar el versionado desde terminal.
