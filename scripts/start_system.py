@@ -80,9 +80,54 @@ def _cmdline(pid: int) -> str:
         return ""
 
 
+def _proc_args(pid: int) -> list[str]:
+    try:
+        raw = Path(f"/proc/{pid}/cmdline").read_bytes()
+        return [a.decode("utf-8", "replace") for a in raw.split(b"\x00") if a]
+    except Exception:
+        return []
+
+
+def _proc_cwd(pid: int) -> Path | None:
+    try:
+        return Path(os.readlink(f"/proc/{pid}/cwd")).resolve()
+    except Exception:
+        return None
+
+
 def _is_our_process(pid: int) -> bool:
-    cmd = _cmdline(pid)
-    return str(MAIN) in cmd or (cmd.endswith("main.py") or " main.py " in cmd) and "start_system" not in cmd
+    args = _proc_args(pid)
+    if not args or "start_system" in " ".join(args):
+        return False
+    if str(MAIN) in " ".join(args):
+        return True
+    # lanzado como `python main.py` desde la carpeta System (p. ej. ./run.sh)
+    if any(a.endswith("main.py") for a in args[1:]) and _proc_cwd(pid) == ROOT.resolve():
+        return True
+    return False
+
+
+def _proc_data_dir(pid: int) -> Path | None:
+    """Deduce el directorio de datos de una instancia de System a partir de sus argumentos."""
+    args = _proc_args(pid)
+    cwd = _proc_cwd(pid) or ROOT
+    for i, a in enumerate(args):
+        if a == "--data-dir" and i + 1 < len(args):
+            p = Path(args[i + 1]).expanduser()
+            return (p if p.is_absolute() else cwd / p).resolve()
+        if a.startswith("--data-dir="):
+            p = Path(a.split("=", 1)[1]).expanduser()
+            return (p if p.is_absolute() else cwd / p).resolve()
+    canal = None
+    demo = "--demo" in args
+    for i, a in enumerate(args):
+        if a == "--canal" and i + 1 < len(args):
+            canal = args[i + 1]
+    try:
+        root, is_demo = resolve_channel_root(canal, force_demo=demo)
+        return resolve_data_dir(root, is_demo, None).resolve()
+    except Exception:
+        return None
 
 
 def _alive(pid: int) -> bool:
@@ -93,7 +138,7 @@ def _alive(pid: int) -> bool:
         return False
 
 
-def running_pids(pid_file: Path) -> list[int]:
+def running_pids(pid_file: Path, expected_data_dir: Path | None = None) -> list[int]:
     pids: list[int] = []
     if pid_file.is_file():
         try:
@@ -104,6 +149,7 @@ def running_pids(pid_file: Path) -> list[int]:
             pass
     # buscar también instancias lanzadas a mano (./run.sh) que no escribieron el pidfile
     proc = Path("/proc")
+    expected = expected_data_dir.resolve() if expected_data_dir else None
     if proc.is_dir():
         for p in proc.iterdir():
             if not p.name.isdigit():
@@ -111,8 +157,13 @@ def running_pids(pid_file: Path) -> list[int]:
             pid = int(p.name)
             if pid in pids or pid == os.getpid():
                 continue
-            if _is_our_process(pid) and _alive(pid):
-                pids.append(pid)
+            if not (_alive(pid) and _is_our_process(pid)):
+                continue
+            if expected is not None:
+                inferred = _proc_data_dir(pid)
+                if inferred is not None and inferred != expected:
+                    continue
+            pids.append(pid)
     return pids
 
 
@@ -138,8 +189,8 @@ def window_count(env: dict, timeout: float = 2.0) -> int:
         return 0
 
 
-def do_status(pid_file: Path, log_path: Path) -> int:
-    pids = running_pids(pid_file)
+def do_status(pid_file: Path, log_path: Path, data_dir: Path | None = None) -> int:
+    pids = running_pids(pid_file, data_dir)
     if pids:
         print(f"RUNNING pid={','.join(map(str, pids))} log={log_path}")
     else:
@@ -147,8 +198,8 @@ def do_status(pid_file: Path, log_path: Path) -> int:
     return 0
 
 
-def do_stop(pid_file: Path, wait: int = 8) -> int:
-    pids = running_pids(pid_file)
+def do_stop(pid_file: Path, wait: int = 8, data_dir: Path | None = None) -> int:
+    pids = running_pids(pid_file, data_dir)
     if not pids:
         try:
             pid_file.unlink(missing_ok=True)
@@ -200,12 +251,12 @@ def main() -> int:
     log_path = logs_dir / "system_ui.log"
 
     if args.status:
-        return do_status(pid_file, log_path)
+        return do_status(pid_file, log_path, data_dir)
     if args.stop:
-        return do_stop(pid_file)
+        return do_stop(pid_file, 8, data_dir)
 
-    # Evitar duplicados
-    pids = running_pids(pid_file)
+    # Evitar duplicados (solo instancias del mismo directorio de datos)
+    pids = running_pids(pid_file, data_dir)
     if pids:
         print(f"ALREADY_RUNNING pid={','.join(map(str, pids))} modo={'demo' if is_demo else 'canal real'} datos={data_dir} log={log_path}")
         if args.dry_run:

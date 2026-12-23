@@ -15,8 +15,8 @@ Completado y verificado:
 - Bandeja de OpenCode en Markdown/JSON + memoria para OpenCode + CLI de assets.
 - **v1.1:** servidor MCP local `meridiano-system` (43 herramientas, 3 recursos), 4 skills de
   OpenCode (incluida `iniciar-meridiano-system`), lanzador `scripts/start_system.py`, integración de
-  `create-video` con System e instalador `scripts/install_opencode.py` (21 pruebas en verde).
-- 21 pruebas automatizadas y capturas reproducibles.
+  `create-video` con System e instalador `scripts/install_opencode.py` (23 pruebas en verde).
+- 23 pruebas automatizadas y capturas reproducibles.
 
 ## Próximos pasos sugeridos
 

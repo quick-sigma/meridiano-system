@@ -348,7 +348,7 @@ de System dentro de la skill maestra de producción `create-video`.
     guion/fuentes, voz, timeline, assets/créditos, animaciones, montaje, export/QA con
     anotaciones, miniatura, documentación, publicación, Shorts y cierre/memoria).
 - **Pruebas:** `tests/test_start_system.py` (skill y `--dry-run` del lanzador);
-  total 21 pruebas en verde.
+  total 23 pruebas en verde.
 ---
 
 ## 3. Correcciones editoriales aplicadas al prompt

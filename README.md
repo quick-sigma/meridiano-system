@@ -207,7 +207,7 @@ Contrato completo y ejemplos de escritura en [`OPENCODE.md`](OPENCODE.md),
 .venv/bin/python -m pytest
 ```
 
-21 pruebas cubren SQLite (CRUD, overrides persistentes, counts, versiones), Git local
+23 pruebas cubren SQLite (CRUD, overrides persistentes, counts, versiones), Git local
 (snapshot, restauración reversible, backup de cambios sin versionar, auto-versionado al
 guardar, PDF adjunto, rutas fuera del canal), parsers de indexación (sidecars TASL,
 tablas `FUENTES.md` heterogéneas, niveles, helpers), el flujo MCP completo por stdio

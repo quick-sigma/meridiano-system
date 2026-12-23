@@ -254,7 +254,7 @@ La CLI (`scripts/asset_cli.py`) permite a OpenCode o al director operar sin inte
 
 ## 9. Pruebas y calidad
 
-- `pytest` (21 pruebas): `tests/test_store.py` (CRUD y overrides), `tests/test_versions.py`
+- `pytest` (23 pruebas): `tests/test_store.py` (CRUD y overrides), `tests/test_versions.py`
   (snapshot, restauración reversible, backup de cambios sin versionar, guardado con
   auto-versionado, PDF adjunto, rutas fuera del canal), `tests/test_ingest.py` (parsers de
   sidecars, tablas FUENTES heterogéneas, niveles, helpers y matching de carpetas de
