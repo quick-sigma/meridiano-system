@@ -271,3 +271,24 @@ similar al archivo. Versiona videos de forma deliberada (la interfaz avisa a par
   fuentes tipográficas con licencia, assets de marca mínimos y el canal de demostración
   sintético. **No contiene** los videos, músicas, guiones ni fuentes reales del canal, ni
   la base SQLite local (`data/` está ignorado por Git).
+
+## 10. Capa MCP y skills (OpenCode)
+
+System puede usarse desde OpenCode sin abrir la interfaz gracias a la capa MCP local:
+
+```bash
+cd System
+.venv/bin/pip install -r requirements-mcp.txt
+.venv/bin/python scripts/install_opencode.py
+# reinicia OpenCode
+```
+
+- El instalador copia las skills `meridiano-system`, `meridiano-assets-git` y
+  `meridiano-memoria` a `~/.config/opencode/skills/` y agrega el servidor local
+  `meridiano-system` a `~/.config/opencode/opencode.json` (con respaldo previo).
+- En OpenCode, pide por ejemplo: «Usa overview e inbox del MCP `meridiano-system` y atiende
+  los comentarios abiertos». Las herramientas aparecen con el prefijo del servidor
+  (`meridiano-system_overview`, `meridiano-system_inbox`, …).
+- `scripts/install_opencode.py --dry-run` muestra qué haría sin tocar nada; `--demo`
+  registra el servidor contra el canal de demostración.
+- Referencia completa de las 43 herramientas y recursos: `docs/MCP.md`.

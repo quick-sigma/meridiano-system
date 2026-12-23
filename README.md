@@ -33,6 +33,11 @@ se exporta a una **bandeja de texto plano** que OpenCode puede leer y ejecutar.
      editor de respuesta, plantillas y estados.
 - **Comentarios en todas las categorías de Contenido y Marketing**, por elemento
   seleccionado o por sección, guardados en SQLite y exportados a OpenCode.
+- **Capa MCP + skills para OpenCode (v1.1):** servidor MCP local `meridiano-system` con
+  43 herramientas (bandeja, comentarios, anotaciones, respuestas, informes, memoria, Git
+  local y edición manual) y 3 skills (`meridiano-system`, `meridiano-assets-git`,
+  `meridiano-memoria`) instalables con `scripts/install_opencode.py`. Ver
+  [`docs/MCP.md`](docs/MCP.md).
 - **Todo editable manualmente:** metadatos de cualquier asset, proyecto, guiones,
   tratado, preferencias, estrategias, informes, cuentas, publicaciones, comentarios,
   anotaciones, respuestas, identidad, Pedernal y recuerdos.
@@ -68,6 +73,8 @@ informes con datos de ejemplo.
   anotaciones, cuentas, informes, memorias, versiones y actividad.
 - **Git local** (`assets.git`, repo *bare* aislado con work-tree = raíz del canal) —
   versiones reales y restauración reversible de archivos.
+- **MCP local (stdio)** — `mcp_server.py` + `system_app/mcp_layer.py` (FastMCP) expone
+  System como herramientas para OpenCode, sin puertos abiertos.
 - **ffprobe / ffmpeg** — metadatos de video y audio, pósters y formas de onda.
 
 ```mermaid
@@ -81,6 +88,9 @@ flowchart LR
     B --> O["OpenCode · lee y ejecuta"]
     O --> C
     O --> DB
+    O <--> M["MCP local · meridiano-system"]
+    M <--> DB
+    M <--> G
 ```
 
 Más detalle: [`docs/ARQUITECTURA.md`](docs/ARQUITECTURA.md).
@@ -95,6 +105,14 @@ cd meridiano-system
 python3 -m venv .venv
 .venv/bin/pip install -r requirements.txt
 ./run.sh --demo          # modo demostración (autocontenido)
+```
+
+Para usar System desde OpenCode con la capa MCP y las skills:
+
+```bash
+.venv/bin/pip install -r requirements-mcp.txt
+.venv/bin/python scripts/install_opencode.py
+# reinicia OpenCode y prueba: «Usa overview e inbox del MCP meridiano-system»
 ```
 
 Para usarlo con el canal real, coloca o clona el repositorio como `Canal/System/`:
@@ -148,6 +166,24 @@ $PY scripts/asset_cli.py sync --json
 > archivo. La interfaz avisa antes de versionar archivos >150 MB; para el día a día se
 > versionan guiones, fuentes, PDFs, estrategias y documentos.
 
+## Capa MCP y skills
+
+- **Servidor MCP local `meridiano-system`** (`mcp_server.py`, transporte stdio, sin red):
+  43 herramientas para contexto (`overview`, `inbox`, `list_projects`, `list_assets`,
+  `search`…), cierre de pendientes (`resolve_comment`, `resolve_annotation`,
+  `reply_social_comment`), marketing (`save_report`, `save_account`), memoria
+  (`save_memory`, `update_identity`, `update_mascot`), versionado (`snapshot_asset`,
+  `list_versions`, `restore_version`) y edición manual (`update_asset_metadata`,
+  `update_project`, `write_document`, `attach_pdf`). Recursos `meridiano://inbox`,
+  `meridiano://memoria`, `meridiano://overview`.
+- **Skills** en `skills/` (copiadas a `~/.config/opencode/skills/`):
+  - `meridiano-system`: flujo diario de bandeja, comentarios, anotaciones y respuestas.
+  - `meridiano-assets-git`: versionar/restaurar assets y documentos con Git local.
+  - `meridiano-memoria`: recuerdos, identidad, Pedernal, tratado y preferencias.
+- **Instalador idempotente:** `scripts/install_opencode.py` (con `--dry-run`, `--demo`,
+  `--config`, `--skills-dir`); respalda `opencode.json` antes de registrar el servidor.
+- Referencia completa de herramientas, ejemplos y seguridad: [`docs/MCP.md`](docs/MCP.md).
+
 ## Comunicación con OpenCode
 
 Cada escritura regenera en `data/exports/`:
@@ -158,8 +194,8 @@ Cada escritura regenera en `data/exports/`:
 - `memoria_para_opencode.md` — identidad del canal + recuerdos.
 - `estado_sistema.json` — volcado completo bajo demanda.
 
-Contrato completo y ejemplos de escritura en [`OPENCODE.md`](OPENCODE.md) y
-[`docs/OPENCODE.md`](docs/OPENCODE.md).
+Contrato completo y ejemplos de escritura en [`OPENCODE.md`](OPENCODE.md),
+[`docs/OPENCODE.md`](docs/OPENCODE.md) y [`docs/MCP.md`](docs/MCP.md).
 
 ## Pruebas
 
@@ -168,28 +204,31 @@ Contrato completo y ejemplos de escritura en [`OPENCODE.md`](OPENCODE.md) y
 .venv/bin/python -m pytest
 ```
 
-16 pruebas cubren SQLite (CRUD, overrides persistentes, counts, versiones), Git local
+20 pruebas cubren SQLite (CRUD, overrides persistentes, counts, versiones), Git local
 (snapshot, restauración reversible, backup de cambios sin versionar, auto-versionado al
-guardar, PDF adjunto, rutas fuera del canal) y parsers de indexación (sidecars TASL,
-tablas `FUENTES.md` heterogéneas, niveles, helpers).
+guardar, PDF adjunto, rutas fuera del canal), parsers de indexación (sidecars TASL,
+tablas `FUENTES.md` heterogéneas, niveles, helpers), el flujo MCP completo por stdio
+(`tests/test_mcp.py`) y el instalador de skills/MCP (`tests/test_skills_install.py`).
 
 ## Estructura
 
 ```text
 System/
-├── main.py · run.sh              # lanzador
+├── main.py · run.sh · mcp_server.py  # lanzadores de la app y del servidor MCP
 ├── system_app/                   # código de la aplicación
 │   ├── app.py · theme.py · widgets.py · icons.py
 │   ├── db.py · assets_fs.py · ingest.py · service.py · media.py
 │   ├── comments_panel.py · dialogs.py · poster.py · paths.py
+│   ├── mcp_layer.py              # capa MCP local (43 herramientas + recursos)
 │   └── ui/                       # pantallas (home, memoria, project, content, marketing, preview, responses)
 ├── assets/                       # fuentes OFL, iconos, marca
 ├── demo_data/                    # canal sintético + build_demo.py
-├── scripts/                      # asset_cli.py · capture_screenshots.py
+├── skills/                       # skills de OpenCode (3)
+├── scripts/                      # asset_cli.py · install_opencode.py · capture_screenshots.py
 ├── tests/                        # pytest
 ├── docs/                         # prompts, diseño, arquitectura, manual, OpenCode, roadmap, capturas
 ├── OPENCODE.md · README.md · LICENSE · THIRD_PARTY_NOTICES.md
-└── requirements*.txt · pyproject.toml
+└── requirements*.txt · requirements-mcp.txt · pyproject.toml
 ```
 
 ## Documentación
@@ -199,6 +238,7 @@ System/
 - [`docs/ARQUITECTURA.md`](docs/ARQUITECTURA.md) — diagramas, SQLite, Git local, indexación, UI.
 - [`docs/MANUAL_DE_USO.md`](docs/MANUAL_DE_USO.md) — guía completa de uso.
 - [`docs/OPENCODE.md`](docs/OPENCODE.md) — contrato con OpenCode, tablas y ejemplos.
+- [`docs/MCP.md`](docs/MCP.md) — capa MCP local, herramientas, skills, instalación y seguridad.
 - [`docs/ROADMAP.md`](docs/ROADMAP.md) — próximos pasos y límites honestos de la v1.0.
 - [`docs/capturas/`](docs/capturas/) — capturas de la interfaz.
 - [`docs/imagenes_adjuntas/`](docs/imagenes_adjuntas/) — carpeta para imágenes que adjunte el diseñador.

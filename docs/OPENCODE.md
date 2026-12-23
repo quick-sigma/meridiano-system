@@ -3,6 +3,23 @@
 System no reemplaza a OpenCode: le entrega **contexto legible** y recibe de vuelta
 **cambios ejecutados**. Esta es la especificación completa del contrato.
 
+## 0. Capa MCP (vía recomendada)
+
+El servidor MCP local `meridiano-system` envuelve este contrato en herramientas tipadas:
+
+- **Contexto:** `overview`, `list_projects`, `get_project`, `list_assets`, `get_asset`, `search`.
+- **Bandeja y documentos:** `inbox` (JSON/Markdown), `read_document`, `write_document`
+  (auto-versiona), `export_state`.
+- **Cierre de pendientes:** `resolve_comment`, `reopen_comment`, `resolve_annotation`,
+  `reopen_annotation`, `reply_social_comment`, `save_report`, `save_memory`.
+- **Edición y Git:** `update_asset_metadata`, `update_project`, `snapshot_asset`,
+  `list_versions`, `versioned_assets`, `restore_version`, `attach_pdf`.
+
+Instalación: `python scripts/install_opencode.py` (copia las skills y registra el servidor
+en `~/.config/opencode/opencode.json`; reiniciar OpenCode). Referencia completa:
+[`MCP.md`](MCP.md). Los archivos de la bandeja descritos abajo siguen siendo la fuente
+legible y el respaldo cuando el MCP no está cargado.
+
 ## 1. Archivos de la bandeja
 
 Todos viven en `System/data/exports/` (canal real) o `System/data_demo/exports/` (demo):

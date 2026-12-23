@@ -1,0 +1,190 @@
+"""Pruebas end-to-end de la capa MCP (stdio) sobre un canal mínimo temporal."""
+from __future__ import annotations
+
+import asyncio
+import json
+import os
+import sys
+from pathlib import Path
+
+import pytest
+
+pytest.importorskip("mcp")
+
+from mcp import ClientSession, StdioServerParameters  # noqa: E402
+from mcp.client.stdio import stdio_client  # noqa: E402
+
+ROOT = Path(__file__).resolve().parent.parent
+
+
+def make_channel(base: Path) -> Path:
+    canal = base / "Canal"
+    (canal / "Brand").mkdir(parents=True)
+    (canal / "memory").mkdir(parents=True)
+    (canal / "Brand" / "README.md").write_text("# Brand demo\n", encoding="utf-8")
+    ep = canal / "Documentales" / "01_Demo"
+    (ep / "audio" / "voz").mkdir(parents=True)
+    (ep / "proyecto.json").write_text(json.dumps({
+        "episode": "EP01", "title": "Demo", "subtitle": "Sub",
+        "question": "¿Cómo funciona la demo?", "status": "Publicado",
+        "description": "Documental de prueba.",
+    }, ensure_ascii=False), encoding="utf-8")
+    (ep / "GUION_ES.md").write_text("# Guion demo\n\nHola mundo en markdown.\n", encoding="utf-8")
+    (ep / "FUENTES.md").write_text(
+        "# FUENTES\n\n## 1. Tabla\n\n| # | Fuente | URL | Datos que sostiene | Nivel |\n|---|---|---|---|---|\n"
+        "| F01 | Fuente de prueba | https://example.org/f | Sostiene un dato | A |\n", encoding="utf-8")
+    (canal / "memory" / "preferencias_contenido.md").write_text("# Preferencias\n\nTono sereno.\n", encoding="utf-8")
+    return canal
+
+
+def _data(result) -> dict:
+    assert not result.isError, result.content[0].text if result.content else "tool error"
+    return json.loads(result.content[0].text)
+
+
+async def _run_flow(canal: Path, data: Path, monkeypatch) -> None:
+    env = dict(os.environ)
+    env["MERIDIANO_CANAL"] = str(canal)
+    env["MERIDIANO_DATA_DIR"] = str(data)
+    env.pop("MERIDIANO_DEMO", None)
+    params = StdioServerParameters(command=sys.executable, args=[str(ROOT / "mcp_server.py")], env=env)
+    async with stdio_client(params) as (read, write):
+        async with ClientSession(read, write) as session:
+            init = await session.initialize()
+            assert init.serverInfo.name == "meridiano-system"
+            tools = {t.name for t in (await session.list_tools()).tools}
+            for name in ("overview", "inbox", "list_assets", "snapshot_asset", "restore_version",
+                         "add_comment", "resolve_comment", "add_annotation", "reply_social_comment",
+                         "save_memory", "update_identity", "write_document", "read_document"):
+                assert name in tools, name
+            assert len(tools) >= 40
+
+            # contexto y proyectos
+            ov = _data(await session.call_tool("overview", {}))
+            assert ov["modo"] == "canal real"
+            assert [p["id"] for p in ov["proyectos"]] == ["ep01"]
+            assert ov["pendientes"]["comentarios_abiertos"] == 0
+            projs = _data(await session.call_tool("list_projects", {}))
+            assert projs["total"] == 1 and projs["projects"][0]["title"] == "Demo"
+            proj = _data(await session.call_tool("get_project", {"project_id": "ep01"}))
+            assert proj["question"] == "¿Cómo funciona la demo?"
+            assert proj["marketing_docs"] == []
+
+            # activos, búsqueda y metadatos manuales
+            papers = _data(await session.call_tool("list_assets", {"project_id": "ep01", "kind": "paper"}))
+            assert papers["total"] == 1
+            aid = papers["assets"][0]["id"]
+            assert papers["assets"][0]["level"] == "A"
+            full = _data(await session.call_tool("get_asset", {"asset_id": aid}))
+            assert full["title"] == "Fuente de prueba"
+            found = _data(await session.call_tool("search", {"query": "prueba"}))
+            assert any(h["kind"] == "asset" and h["id"] == aid for h in found["results"])
+            _data(await session.call_tool("update_asset_metadata", {"asset_id": aid, "overrides": {"notes": "Nota MCP", "annotation": "Anotación editada"}}))
+            full2 = _data(await session.call_tool("get_asset", {"asset_id": aid}))
+            assert full2["notes"] == "Nota MCP" and full2["annotation"] == "Anotación editada"
+            bad = await session.call_tool("update_asset_metadata", {"asset_id": aid, "overrides": {"rel_path": "x"}})
+            assert bad.isError
+            _data(await session.call_tool("update_asset_metadata", {"asset_id": aid, "reset": True}))
+            assert _data(await session.call_tool("get_asset", {"asset_id": aid}))["annotation"] == "Sostiene un dato"
+            upd = _data(await session.call_tool("update_project", {"project_id": "ep01", "overrides": {"status": "Programado"}}))
+            assert upd["project"]["status"] == "Programado"
+
+            # documentos: lectura, escritura con auto-versionado y restauración reversible
+            script = "Documentales/01_Demo/GUION_ES.md"
+            doc = _data(await session.call_tool("read_document", {"path": script}))
+            assert "Hola mundo" in doc["content"] and doc["next_offset"] is None
+            wr = _data(await session.call_tool("write_document", {"path": script, "content": "# Guion demo\n\nEditado por MCP.\n", "message": "Edición MCP"}))
+            assert wr["saved"] and wr["previous_snapshot"]["commit"]
+            assert "Editado por MCP" in (canal / script).read_text(encoding="utf-8")
+            vers = _data(await session.call_tool("list_versions", {"path": script}))
+            assert len(vers["versions"]) == 1
+            prev_commit = vers["versions"][0]["commit_hash"]
+            restored = _data(await session.call_tool("restore_version", {"path": script, "commit": prev_commit}))
+            assert restored["restored"]
+            assert "Hola mundo" in (canal / script).read_text(encoding="utf-8")
+            vers2 = _data(await session.call_tool("list_versions", {"path": script}))
+            assert len(vers2["versions"]) == 3  # original + backup automático + restauración
+            assert any("Restauración" in v["message"] for v in vers2["versions"])
+            snap = _data(await session.call_tool("snapshot_asset", {"path": script, "message": "Snapshot manual MCP"}))
+            assert snap["snapshot"]["unchanged"] is True  # ya coincide con la versión de trabajo
+            vassets = _data(await session.call_tool("versioned_assets", {}))
+            assert any(v["rel_path"] == script for v in vassets["assets"])
+            unsupported = await session.call_tool("read_document", {"path": "Brand"})
+            assert unsupported.isError
+
+            # comentarios + bandeja
+            c = _data(await session.call_tool("add_comment", {
+                "project_id": "ep01", "section": "content", "target_type": "script",
+                "target_id": script, "target_label": "Guión · ES", "body": "Revisar el cierre", "kind": "correccion"}))
+            cid = c["comment"]["id"]
+            ib = _data(await session.call_tool("inbox", {}))
+            assert any(x["id"] == cid for x in ib["comentarios"]) and ib["counts"]["comentarios"] == 1
+            md = (await session.call_tool("inbox", {"format": "markdown"})).content[0].text
+            assert "Revisar el cierre" in md and "# Bandeja de OpenCode" in md
+            _data(await session.call_tool("resolve_comment", {"comment_id": cid, "note": "Aplicado"}))
+            ib2 = _data(await session.call_tool("inbox", {}))
+            assert ib2["counts"]["comentarios"] == 0
+            ib3 = _data(await session.call_tool("inbox", {"include_resolved": True}))
+            assert ib3["comentarios"][0]["status"] == "resuelto"
+            _data(await session.call_tool("reopen_comment", {"comment_id": cid}))
+            assert _data(await session.call_tool("inbox", {}))["counts"]["comentarios"] == 1
+            refused = await session.call_tool("delete_comment", {"comment_id": cid})
+            assert refused.isError
+            _data(await session.call_tool("delete_comment", {"comment_id": cid, "confirm": True}))
+
+            # anotaciones de previsualización
+            an = _data(await session.call_tool("add_annotation", {
+                "project_id": "ep01", "t": 12.5, "body": "Rótulo muy alto", "kind": "visual",
+                "region": {"x": 0.1, "y": 0.2, "w": 0.3, "h": 0.15}}))
+            anid = an["annotation"]["id"]
+            dropped = await session.call_tool("add_annotation", {"project_id": "ep01", "t": 1, "body": "x", "region": {"x": 2, "y": 0, "w": 0.1, "h": 0.1}})
+            assert dropped.isError
+            anns = _data(await session.call_tool("list_annotations", {"project_id": "ep01"}))
+            assert anns["total"] == 1 and anns["annotations"][0]["region"]["w"] == 0.3
+            _data(await session.call_tool("resolve_annotation", {"annotation_id": anid}))
+            assert _data(await session.call_tool("list_annotations", {"project_id": "ep01"}))["total"] == 0
+            assert _data(await session.call_tool("list_annotations", {"project_id": "ep01", "include_resolved": True}))["total"] == 1
+            _data(await session.call_tool("reopen_annotation", {"annotation_id": anid}))
+            assert _data(await session.call_tool("list_annotations", {"project_id": "ep01"}))["total"] == 1
+
+            # comentarios de redes y respuestas
+            sc = _data(await session.call_tool("add_social_comment", {
+                "project_id": "ep01", "author": "Ana", "body": "¿Cómo lo hicieron?", "kind": "pregunta", "platform": "YouTube"}))
+            scid = sc["comment"]["id"]
+            rep = _data(await session.call_tool("reply_social_comment", {"comment_id": scid, "reply_body": "¡Gracias, Ana! Con mucho cuidado.", "mark_as": "respondido"}))
+            assert rep["comment"]["status"] == "respondido" and rep["comment"]["reply_body"].startswith("¡Gracias")
+            assert _data(await session.call_tool("list_social_comments", {"project_id": "ep01", "status": "pendiente"}))["total"] == 0
+
+            # informes, cuentas, memorias e identidad
+            rp = _data(await session.call_tool("save_report", {
+                "project_id": "ep01", "title": "Informe MCP", "kind": "informe_ia", "summary": "Resumen", "body": "# Cuerpo"}))
+            rid = rp["report"]["id"]
+            assert _data(await session.call_tool("list_reports", {"project_id": "ep01"}))["total"] == 1
+            assert _data(await session.call_tool("get_report", {"report_id": rid}))["body"] == "# Cuerpo"
+            _data(await session.call_tool("save_report", {"project_id": "ep01", "report_id": rid, "title": "Informe MCP v2", "body": "# Nuevo"}))
+            assert _data(await session.call_tool("get_report", {"report_id": rid}))["title"] == "Informe MCP v2"
+            _data(await session.call_tool("delete_report", {"report_id": rid, "confirm": True}))
+
+            acc = _data(await session.call_tool("save_account", {"platform": "YouTube", "display_name": "Demo", "handle": "@demo"}))
+            assert any(a["id"] == acc["account"]["id"] for a in _data(await session.call_tool("list_accounts", {}))["accounts"])
+            _data(await session.call_tool("delete_account", {"account_id": acc["account"]["id"], "confirm": True}))
+
+            mem = _data(await session.call_tool("save_memory", {"title": "Recuerdo MCP", "body": "Cerrar con pregunta", "category": "Guion", "pinned": True}))
+            mid = mem["memory"]["id"]
+            assert _data(await session.call_tool("list_memories", {"query": "MCP"}))["total"] == 1
+            _data(await session.call_tool("delete_memory", {"memory_id": mid, "confirm": True}))
+            ident = _data(await session.call_tool("update_identity", {"patch": {"tagline": "Lema MCP"}}))
+            assert ident["identity"]["tagline"] == "Lema MCP" and _data(await session.call_tool("get_identity", {}))["name"] == "MERIDIANO"
+            mascot = _data(await session.call_tool("update_mascot", {"patch": {"species": "Búho MCP"}}))
+            assert mascot["mascot"]["species"] == "Búho MCP" and _data(await session.call_tool("get_mascot", {}))["name"] == "Pedernal"
+
+            # export completo y error de recurso inexistente
+            exp = _data(await session.call_tool("export_state", {}))
+            assert Path(exp["path"]).is_file()
+            missing = await session.call_tool("get_project", {"project_id": "ep99"})
+            assert missing.isError
+
+
+def test_mcp_stdio_flow(tmp_path, monkeypatch):
+    canal = make_channel(tmp_path)
+    asyncio.run(_run_flow(canal, tmp_path / "datos", monkeypatch))

@@ -66,9 +66,15 @@ El repositorio es publico dado a que es un proyecto de portafolio
 Usa sqlite como base de datos y crea un sistema de archivos con backend en git que permita hacer versiones de todos los assets y reversalas de manera local
 ```
 
+### 1.6. Capa MCP y skills (v1.1)
+
+```text
+Crea skills para ocupar el sistema y una capa de mcp para hacerlo mas facil
+```
+
 ---
 
-## 2. Prompt corregido y extendido (especificación v1.0)
+## 2. Prompt corregido y extendido (especificación v1.0 + ampliación v1.1)
 
 > **Nota de autoría.** Esta versión corrige ortografía y tecnicismos, ordena los requisitos
 > y añade criterios de aceptación verificables. **No cambia el diseño ni la autoría:**
@@ -269,6 +275,46 @@ descrito en `OPENCODE.md` y `docs/OPENCODE.md`.
 11. SQLite operativo y versionado/restauración Git local funcionando (UI + CLI + tests).
 12. Pruebas automatizadas en verde y documentación completa en `docs/`.
 
+### 2.13. Capa MCP y skills para OpenCode (v1.1)
+
+**Diseño solicitado por Jaime:** facilitar el uso de System desde OpenCode mediante
+*skills* que enseñan el flujo de trabajo y una *capa MCP* que expone el estado y las
+operaciones de System como herramientas invocables.
+
+- **Servidor MCP local `meridiano-system`** (`mcp_server.py`, `system_app/mcp_layer.py`,
+  transporte stdio, sin puertos abiertos):
+  - contexto y búsqueda: `overview`, `list_projects`, `get_project`, `list_assets`,
+    `get_asset`, `search`;
+  - documentos y bandeja: `read_document`, `write_document` (auto-versiona), `inbox`
+    (JSON o Markdown), `export_state`;
+  - comentarios: `add_comment`, `resolve_comment`, `reopen_comment`, `delete_comment`;
+  - anotaciones de previsualización: `list_annotations`, `add_annotation`,
+    `resolve_annotation`, `reopen_annotation`, `delete_annotation`;
+  - audiencia y respuestas: `list_social_comments`, `add_social_comment`,
+    `reply_social_comment`;
+  - marketing: `list_reports`, `get_report`, `save_report`, `delete_report`,
+    `list_accounts`, `save_account`, `delete_account`;
+  - memoria: `list_memories`, `save_memory`, `delete_memory`, `get_identity`,
+    `update_identity`, `get_mascot`, `update_mascot`;
+  - Git local y edición manual: `snapshot_asset`, `list_versions`, `versioned_assets`,
+    `restore_version`, `update_asset_metadata`, `update_project`, `attach_pdf`;
+  - recursos `meridiano://inbox`, `meridiano://memoria`, `meridiano://overview`.
+  - Las operaciones destructivas (`delete_*`) exigen `confirm=True`; las rutas se validan
+    dentro de la raíz del canal; `write_document` solo acepta extensiones de texto.
+- **Tres skills** en `System/skills/` e instaladas en `~/.config/opencode/skills/`:
+  1. `meridiano-system` — operar la bandeja y el flujo diario (comentarios, anotaciones,
+     respuestas, informes).
+  2. `meridiano-assets-git` — versionar y restaurar assets/documentos con Git local.
+  3. `meridiano-memoria` — recuerdos, identidad, Pedernal, tratado y preferencias.
+- **Instalador idempotente** `scripts/install_opencode.py`: copia las skills, registra el
+  servidor en `~/.config/opencode/opencode.json` (con respaldo), resuelve rutas real/demo e
+  imprime la indicación de reiniciar OpenCode. Ejecutable con `--dry-run`.
+- **Pruebas**: `tests/test_mcp.py` (servidor MCP real por stdio sobre un canal temporal) y
+  `tests/test_skills_install.py` (frontmatter de skills e instalador).
+- **Criterios de aceptación v1.1:** OpenCode descubre `meridiano-system_overview`,
+  `meridiano-system_inbox` y el resto de herramientas; las 3 skills aparecen disponibles;
+  el flujo completo (leer bandeja → ejecutar → versionar → resolver → responder) se puede
+  hacer solo con MCP y queda documentado en `docs/MCP.md`.
 ---
 
 ## 3. Correcciones editoriales aplicadas al prompt
@@ -284,6 +330,7 @@ descrito en `OPENCODE.md` y `docs/OPENCODE.md`.
 | «reversalas» | «Revertirlas» | Precisión técnica: restaurar versiones anteriores |
 | «subelo» | «Súbelo» | Ortografía |
 | «PyQT» | «PyQt6» | La implementación usa PyQt6 (Qt 6) |
+| «mcp» / «mas facil» | «MCP» / «más fácil» | Sigla y ortografía |
 
 Ninguna corrección altera el diseño original de Jaime; solo fija la terminología.
 

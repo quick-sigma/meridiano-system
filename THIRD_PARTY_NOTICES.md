@@ -19,6 +19,7 @@ Ambas familias se usan conforme al Tratado del Canal (display + texto).
 - **Python-Markdown** (Waylan limberg y colaboradores) — BSD 3-Clause.
 - **Pillow** (uso solo para generar el canal de demostración y capturas) — HPND.
 - **pytest** (uso solo en desarrollo) — MIT.
+- **MCP Python SDK** (`mcp`, uso en la capa MCP local) — MIT.
 
 ## Iconografía
 

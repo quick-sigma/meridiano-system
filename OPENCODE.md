@@ -4,6 +4,17 @@ Este archivo es para agentes OpenCode que trabajen en el canal MERIDIANO.
 System es la interfaz de visualización, edición y comunicación; **OpenCode sigue siendo
 quien ejecuta los cambios en el canal**.
 
+## Capa MCP (recomendada)
+
+El servidor MCP local **`meridiano-system`** expone System como herramientas (`overview`,
+`inbox`, `list_assets`, `get_asset`, `resolve_comment`, `resolve_annotation`,
+`reply_social_comment`, `save_memory`, `snapshot_asset`, `restore_version`, etc.) y las
+skills `meridiano-system`, `meridiano-assets-git` y `meridiano-memoria` enseñan el flujo.
+Instalación: `python scripts/install_opencode.py` (reiniciar OpenCode después).
+
+Empieza con `overview()` y `inbox()`; si el MCP no está disponible, usa los archivos y la
+CLI de abajo. Referencia completa: `docs/MCP.md`.
+
 ## Qué leer primero
 
 1. `System/data/exports/opencode_inbox.md` (o `data_demo/` en modo demo): comentarios
@@ -20,25 +31,25 @@ quien ejecuta los cambios en el canal**.
 
 ## Flujo recomendado
 
-1. **Leer la bandeja** (`opencode_inbox.md`) o consultar SQLite.
+1. **Leer la bandeja** con la herramienta MCP `inbox()` (o `opencode_inbox.md` / SQLite).
 2. **Ejecutar** los cambios pedidos en los archivos reales del canal (guiones, clips,
    fuentes, marketing, etc.) respetando el Tratado del Canal.
-3. **Versionar** los assets modificados con Git local:
+3. **Versionar** los assets modificados con `snapshot_asset()` / `write_document()` del MCP
+   o, como respaldo, con Git local:
    ```bash
    python scripts/asset_cli.py snapshot <ruta-relativa> -m "Motivo del cambio"
    ```
-   o, si el cambio se hizo desde la interfaz, el auto-versionado ya se encargó.
-4. **Actualizar el estado** en SQLite para que la interfaz refleje lo hecho:
+   Si el cambio se hizo desde la interfaz, el auto-versionado ya se encargó.
+4. **Actualizar el estado** con las herramientas MCP (`resolve_comment`,
+   `resolve_annotation`, `reply_social_comment`, `save_memory`) o, si no están disponibles,
+   en SQLite:
    - comentario resuelto → `comments.status = 'resuelto'`;
    - anotación resuelta → `annotations.status = 'resuelto'`;
    - comentario de red respondido → `social_comments.status = 'respondido'`,
      `reply_body = '…'`, `replied_at = <ISO>`;
    - nueva memoria → insertar en `memories` (o pedir al director que la añada en Memoria).
-5. **Regenerar la bandeja**:
-   ```bash
-   python scripts/asset_cli.py inbox
-   ```
-   (System también regenera la bandeja al abrir/cerrar diálogos y en cada escritura).
+5. **Regenerar la bandeja**: las herramientas MCP escriben por `SystemService`, que ya
+   regenera la bandeja en cada cambio; por CLI: `python scripts/asset_cli.py inbox`.
 6. **Responder al director** de forma breve: qué se hizo, qué falta y siguiente acción.
 
 ## Comandos útiles
@@ -66,4 +77,4 @@ $PY scripts/asset_cli.py sync --json
 - **No** subas a Git datos locales (`data/`, `data_demo/`, secretos ni assets privados del
   canal real).
 
-Detalle completo del contrato, tablas y ejemplos en `docs/OPENCODE.md`.
+Detalle completo del contrato, tablas y ejemplos en `docs/OPENCODE.md`; herramientas MCP y skills en `docs/MCP.md`.

@@ -13,6 +13,8 @@ Completado y verificado:
 - Edición manual de metadatos, proyecto, documentos, marketing, memoria, anotaciones,
   respuestas y recuerdos; overrides persistentes.
 - Bandeja de OpenCode en Markdown/JSON + memoria para OpenCode + CLI de assets.
+- **v1.1:** servidor MCP local `meridiano-system` (43 herramientas, 3 recursos), 3 skills de
+  OpenCode e instalador `scripts/install_opencode.py` (20 pruebas en verde).
 - 16 pruebas automatizadas y capturas reproducibles.
 
 ## Próximos pasos sugeridos
@@ -22,8 +24,9 @@ Completado y verificado:
 2. **Versionado de assets grandes:** evaluar Git LFS o un backend content-addressed con
    umbral de tamaño, para que «Versionar todos los assets» sea práctico con videos de GB.
    Hoy Git guarda objetos completos y la interfaz avisa a partir de 150 MB.
-3. **Automatización OpenCode ↔ System:** comandos CLI para marcar comentarios/anotaciones
-   como resueltos y añadir memorias sin escribir SQL a mano; opcional integración Engram.
+3. **Automatización OpenCode ↔ System:** ✅ v1.1 con capa MCP (`meridiano-system`) y skills
+   (`meridiano-system`, `meridiano-assets-git`, `meridiano-memoria`). Próximo paso: recursos MCP
+   para documentos completos y suscripciones/notificaciones si el cliente lo soporta.
 4. **Publicación real:** integración con YouTube Data API / TikTok Content Posting para
    publicar respuestas y piezas, manteniendo el modo actual de copiar y publicar manual.
 5. **Biblioteca de versiones del proyecto:** vista global de todos los archivos versionados

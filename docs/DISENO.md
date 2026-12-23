@@ -125,3 +125,15 @@ respondido, archivo y copia al portapapeles.
   archivo/documento (manual o automático al editar desde la app o vía CLI).
 
 Ver `ROADMAP.md` para la evolución propuesta.
+
+## 5. Ampliación v1.1 — capa MCP y skills
+
+A pedido de Jaime se añadió una capa de comunicación directa entre OpenCode y System:
+
+- **Capa MCP local `meridiano-system`**: las operaciones que antes se hacían leyendo la
+  bandeja y escribiendo SQLite a mano ahora son herramientas MCP con validación y
+  confirmaciones (`delete_*` exige `confirm=True`).
+- **Tres skills** que documentan el flujo de trabajo: operar la bandeja, versionar/restaurar
+  assets y mantener la memoria del canal.
+- El diseño sigue siendo de Jaime; la implementación de la capa MCP y las skills fue
+  desarrollada con OpenCode siguiendo sus prompts (`docs/PROMPTS.md`, sección 1.6 y 2.13).

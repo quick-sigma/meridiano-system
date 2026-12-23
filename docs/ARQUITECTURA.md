@@ -59,6 +59,7 @@ System/
 │   ├── dialogs.py             # diálogos modales del tema
 │   ├── widgets.py / theme.py  # sistema visual
 │   ├── icons.py               # iconos SVG propios
+│   ├── mcp_layer.py           # servidor MCP local (herramientas + recursos)
 │   └── ui/
 │       ├── main_window.py     # ventana, rail, carga, sincronización, InboxDialog
 │       ├── home.py            # nivel superior Proyectos
@@ -78,8 +79,11 @@ System/
 ├── demo_data/
 │   ├── build_demo.py          # generador determinista del canal de demostración
 │   └── Canal/                 # canal de demostración sintético (~4 MB)
+├── skills/                    # skills de OpenCode (meridiano-system, -assets-git, -memoria)
+├── mcp_server.py              # lanzador del servidor MCP local (stdio)
 ├── scripts/
 │   ├── asset_cli.py           # CLI de snapshot / versions / restore / inbox
+│   ├── install_opencode.py    # instala skills + registra MCP en opencode.json
 │   └── capture_screenshots.py # generador de capturas para docs
 ├── tests/                     # pytest (Store, GitAssetFS, parsers)
 ├── docs/                      # prompts, diseño, arquitectura, manual, capturas…
@@ -229,13 +233,33 @@ Cada escritura relevante llama a `SystemService.export_inbox()`, que genera:
 
 La CLI (`scripts/asset_cli.py`) permite a OpenCode o al director operar sin interfaz.
 
+## 8.1. Capa MCP y skills
+
+- `mcp_server.py` → `system_app.mcp_layer:main` inicia un servidor **FastMCP** por stdio
+  (sin puertos ni red). `CanalContext` carga SQLite/Git de forma perezosa en la primera
+  herramienta; si la base está vacía, indexa el canal una vez.
+- 43 herramientas agrupadas en: contexto (`overview`, `list_projects`, `get_project`,
+  `list_assets`, `get_asset`, `search`), documentos/bandeja (`read_document`,
+  `write_document`, `inbox`, `export_state`), comentarios, anotaciones, redes, marketing,
+  memoria/identidad/mascota, y Git local/edición manual (`snapshot_asset`, `list_versions`,
+  `versioned_assets`, `restore_version`, `update_asset_metadata`, `update_project`,
+  `attach_pdf`). Recursos: `meridiano://inbox`, `meridiano://memoria`, `meridiano://overview`.
+- Las herramientas escriben a través de `SystemService`, por lo que cada cambio actualiza
+  SQLite y regenera la bandeja de OpenCode. Las rutas se validan dentro de la raíz del canal;
+  `write_document` solo admite extensiones de texto; `delete_*` exige `confirm=True`.
+- `scripts/install_opencode.py` copia `skills/*` a `~/.config/opencode/skills/` y registra
+  `meridiano-system` en `mcp.servers` de `opencode.json` con respaldo previo.
+- Referencia y ejemplos: `docs/MCP.md`. Pruebas: `tests/test_mcp.py` (cliente MCP real por
+  stdio contra un canal temporal) y `tests/test_skills_install.py`.
+
 ## 9. Pruebas y calidad
 
-- `pytest`: `tests/test_store.py` (CRUD y overrides), `tests/test_versions.py`
+- `pytest` (20 pruebas): `tests/test_store.py` (CRUD y overrides), `tests/test_versions.py`
   (snapshot, restauración reversible, backup de cambios sin versionar, guardado con
   auto-versionado, PDF adjunto, rutas fuera del canal), `tests/test_ingest.py` (parsers de
   sidecars, tablas FUENTES heterogéneas, niveles, helpers y matching de carpetas de
-  campaña).
+  campaña), `tests/test_mcp.py` (flujo MCP completo por stdio) y `tests/test_skills_install.py`
+  (frontmatter de skills e instalador idempotente).
 - `scripts/capture_screenshots.py` reproduce las capturas de `docs/capturas/` en modo real
   o demo.
 - `scripts/asset_cli.py` permite verificar el versionado desde terminal.

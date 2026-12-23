@@ -1,0 +1,3 @@
+# Dependencias del servidor MCP local (incluye la app completa)
+-r requirements.txt
+mcp>=1.2,<2
