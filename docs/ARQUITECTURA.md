@@ -56,6 +56,7 @@ System/
 │   ├── poster.py              # pósters de clips con ffmpeg y caché
 │   ├── media.py               # AudioPlayer, VideoPlayer, VideoSurface, waveform
 │   ├── comments_panel.py      # panel de comentarios reutilizable
+│   ├── script_designs.py      # anclaje de citas y helpers de diseños visuales
 │   ├── dialogs.py             # diálogos modales del tema
 │   ├── widgets.py / theme.py  # sistema visual
 │   ├── icons.py               # iconos SVG propios
@@ -72,6 +73,7 @@ System/
 │       ├── preview.py         # previsualización + anotaciones
 │       ├── responses.py       # comentarios y respuestas
 │       ├── doc_editor.py      # visor/editor Markdown con historial Git
+│       ├── script_editor.py   # editor de guion en pantalla dividida + diseños visuales
 │       ├── versions.py        # diálogo de versiones y restauración
 │       └── tabbar.py          # barra de pestañas
 ├── assets/
@@ -144,6 +146,7 @@ Archivo: `data/system.sqlite3` (o `data_demo/system.sqlite3`), `journal_mode=WAL
 | `assets` | activos indexados (`kind` = `clip`, `voice`, `music`, `paper`) + overrides manuales; índice por `(project_id, kind)` |
 | `comments` | comentarios por proyecto/sección/elemento (`section`, `target_type`, `target_id`, `target_label`, `kind`, `author`, `body`, `status`) |
 | `annotations` | anotaciones de previsualización (`t`, `end_t`, `kind`, `body`, `region_json`, `status`) |
+| `script_designs` | diseños visuales anclados al guion (`project_id`, `script_rel`, `quote`, `start_offset`, `end_offset`, `line_start`, `line_end`, `title`, `kind`, `description`, `attachments_json`, `status`, `anchor_ok`, `author`) |
 | `social_comments` | comentarios de audiencia (`platform`, `author`, `body`, `kind`, `target_label`, `status`, `reply_body`, `replied_at`) |
 | `accounts` | cuentas conectadas del canal |
 | `reports` | evaluaciones e informes IA (`title`, `kind`, `report_date`, `summary`, `body`) |
@@ -178,9 +181,14 @@ crea una sola vez; `journal_mode=WAL` se configura en la inicialización.
 - `SystemService.versions(rel_path)` lista versiones; `snapshot_asset(...)` crea una;
   `restore_version(rel, commit, ...)` restaura y registra la nueva versión de trabajo.
 - `save_text_file(rel, content, ...)` (guiones, tratado, preferencias, estrategias) crea
-  automáticamente un snapshot del contenido anterior antes de sobrescribir.
+  automáticamente un snapshot del contenido anterior antes de sobrescribir. Si el archivo
+  tiene diseños visuales asociados, **reancla** sus citas (offsets y líneas) al texto nuevo.
 - `attach_pdf(...)` copia el PDF a `Documentales/<ep>/fuentes_pdf/`, actualiza el override
   de la fuente y crea la versión inicial del PDF en Git.
+- **Diseños visuales de guion (`script_designs`):** el editor (`ui/script_editor.py`) crea
+  un diseño por fragmento seleccionado; `SystemService.attach_design_media` copia la
+  imagen o el video a `Documentales/<ep>/diseno_visual/<id>/` (versionado si ≤150 MB) y
+  `export_inbox` publica los diseños abiertos en la bandeja (MD+JSON) para OpenCode.
 
 ### 6.3. Flujo de restauración reversible
 

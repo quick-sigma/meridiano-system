@@ -7,8 +7,9 @@ quien ejecuta los cambios en el canal**.
 ## Capa MCP (recomendada)
 
 El servidor MCP local **`meridiano-system`** expone System como herramientas (`overview`,
-`inbox`, `list_assets`, `get_asset`, `resolve_comment`, `resolve_annotation`,
-`reply_social_comment`, `save_memory`, `snapshot_asset`, `restore_version`, etc.) y las
+`inbox`, `list_assets`, `get_asset`, `list_script_designs`, `get_script_design`,
+`resolve_script_design`, `resolve_comment`, `resolve_annotation`, `reply_social_comment`,
+`save_memory`, `snapshot_asset`, `restore_version`, etc.) y las
 skills `meridiano-system`, `meridiano-assets-git` y `meridiano-memoria` enseñan el flujo.
 Instalación: `python scripts/install_opencode.py` (reiniciar OpenCode después).
 
@@ -18,8 +19,9 @@ CLI de abajo. Referencia completa: `docs/MCP.md`.
 ## Qué leer primero
 
 1. `System/data/exports/opencode_inbox.md` (o `data_demo/` en modo demo): comentarios
-   abiertos, anotaciones de previsualización con tiempo/zona, comentarios de redes
-   pendientes, memorias activas y metadatos editados manualmente.
+   abiertos, anotaciones de previsualización con tiempo/zona, **diseños visuales del guion**
+   (fragmento citado, líneas/offsets, descripción y adjuntos de imagen/video), comentarios
+   de redes pendientes, memorias activas y metadatos editados manualmente.
 2. `System/data/exports/memoria_para_opencode.md`: identidad del canal + recuerdos.
 3. `System/data/exports/opencode_inbox.json`: la misma bandeja en JSON para procesarla.
 4. `System/data/system.sqlite3`: estado estructurado (ver tablas en `docs/ARQUITECTURA.md`).
@@ -33,7 +35,11 @@ CLI de abajo. Referencia completa: `docs/MCP.md`.
 
 1. **Leer la bandeja** con la herramienta MCP `inbox()` (o `opencode_inbox.md` / SQLite).
 2. **Ejecutar** los cambios pedidos en los archivos reales del canal (guiones, clips,
-   fuentes, marketing, etc.) respetando el Tratado del Canal.
+   fuentes, marketing, etc.) respetando el Tratado del Canal. Los diseños visuales del
+   guion se leen con `list_script_designs(project_id)` o `inbox()['disenos_guion']`: cada
+   uno trae la cita y su posición en el guion, la descripción visual y los adjuntos
+   (imagen/video) en `attachments` con `rel_path` y `abs_path`; impleméntalos en la
+   edición y ciérralos con `resolve_script_design(id, note)`.
 3. **Versionar** los assets modificados con `snapshot_asset()` / `write_document()` del MCP
    o, como respaldo, con Git local:
    ```bash
@@ -41,10 +47,11 @@ CLI de abajo. Referencia completa: `docs/MCP.md`.
    ```
    Si el cambio se hizo desde la interfaz, el auto-versionado ya se encargó.
 4. **Actualizar el estado** con las herramientas MCP (`resolve_comment`,
-   `resolve_annotation`, `reply_social_comment`, `save_memory`) o, si no están disponibles,
-   en SQLite:
+   `resolve_annotation`, `resolve_script_design`, `reply_social_comment`, `save_memory`) o,
+   si no están disponibles, en SQLite:
    - comentario resuelto → `comments.status = 'resuelto'`;
    - anotación resuelta → `annotations.status = 'resuelto'`;
+   - diseño visual implementado → `script_designs.status = 'implementado'`;
    - comentario de red respondido → `social_comments.status = 'respondido'`,
      `reply_body = '…'`, `replied_at = <ISO>`;
    - nueva memoria → insertar en `memories` (o pedir al director que la añada en Memoria).
@@ -63,6 +70,7 @@ $PY scripts/asset_cli.py restore <ruta> <commit>
 $PY scripts/asset_cli.py inbox --print
 $PY scripts/asset_cli.py export
 $PY scripts/asset_cli.py sync --json
+$PY scripts/asset_cli.py designs --project ep01 --json
 ```
 
 ## Reglas

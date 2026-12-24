@@ -233,7 +233,7 @@ class MainWindow(QWidget):
         folder_btn = icon_button("folder", "Abrir carpeta de datos (SQLite, Git, exportaciones)", theme.FAINT, 16,
                                  lambda: QDesktopServices.openUrl(QUrl.fromLocalFile(str(self.data_dir))))
         rl.addWidget(folder_btn, 0, Qt.AlignmentFlag.AlignHCenter)
-        ver = QLabel("v1.0")
+        ver = QLabel("v1.4")
         ver.setStyleSheet(f"color:{theme.FAINT}; font-size:9.5px; font-weight:700;")
         ver.setAlignment(Qt.AlignmentFlag.AlignCenter)
         rl.addWidget(ver)

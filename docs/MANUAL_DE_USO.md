@@ -137,10 +137,37 @@ se guardan por elemento o por sección.
 
 - Sub-pestañas para los guiones disponibles del episodio.
 - Visor Markdown con tipografía editorial; barra con nombre de archivo, palabras, líneas y
-  fecha; botones **Historial** y **Editar**.
-- **Editar** abre el Markdown fuente; **Guardar cambios** versiona automáticamente el
-  contenido anterior en Git, escribe el archivo y recarga la vista.
-- El panel de comentarios se asocia a cada archivo de guion.
+  fecha; botones **Historial** y **Editar guion**.
+- El panel lateral derecho tiene dos pestañas: **Diseños** (diseños visuales del guion) y
+  **Comentarios** (asociados a cada archivo de guion). En modo lectura, al hacer clic en un
+  diseño se busca y resalta su fragmento en el texto.
+- **Editar guion** abre una **pantalla dividida**: a la izquierda el Markdown fuente
+  editable y a la derecha el panel de **Diseños visuales** (se cambia automáticamente a
+  esa pestaña).
+  1. **Selecciona un fragmento** del guion en el editor (se muestra abajo: líneas y
+     palabras seleccionadas).
+  2. Pulsa **«Nuevo con selección»** (o **Ctrl+Shift+D**, o clic derecho → *Crear diseño
+     visual con la selección*). El diseño queda anclado a esa cita exacta con sus líneas y
+     offsets; los diseños existentes se resaltan en ámbar sobre el texto y al elegir una
+     tarjeta se selecciona su fragmento.
+  3. En el detalle del diseño escribe **título**, **tipo** (diseño visual, animación,
+     imagen, video, rótulo, transición, gráfico, mapa, otro), **estado** (abierto,
+     implementado, descartado) y **descripción visual** (plano, encuadre, animación,
+     rótulo, referencias…). **Guardar** actualiza la bandeja de OpenCode.
+  4. **Adjuntar imagen o video:** botones **Imagen** / **Video** (o arrastra archivos al
+     editor). El archivo se copia a `Documentales/<episodio>/diseno_visual/<id>/`, se
+     versiona en Git local (hasta 150 MB) y aparece como miniatura/póster con botones para
+     abrirlo o quitarlo. Doble clic en la miniatura abre el archivo.
+  5. **Implementado / Reabrir** cambia el estado; **Eliminar** borra el diseño y sus copias.
+     Al guardar el guion, los diseños se **reanclan** automáticamente a su cita; si un
+     fragmento desaparece se marca «ancla perdida» para revisarlo.
+- **Guardar cambios** del guion versiona automáticamente el contenido anterior en Git,
+  escribe el archivo, reancla los diseños y recarga la vista.
+- Todo diseño abierto se exporta en `opencode_inbox.md` (sección «Diseños visuales del
+  guion abiertos») y `opencode_inbox.json` (`disenos_guion_abiertos`), con la cita, las
+  líneas, la descripción y las rutas de los adjuntos, para que OpenCode los lea asociados
+  al trozo respectivo y los implemente. MCP: `list_script_designs`, `get_script_design`,
+  `resolve_script_design`, etc.
 
 ### 4.3. Sección 02 · Marketing
 
@@ -229,6 +256,7 @@ se guardan por elemento o por sección.
 
 ```bash
 PY=python            # o .venv/bin/python
+$PY scripts/asset_cli.py designs --project ep01        # diseños visuales abiertos del guion
 $PY scripts/asset_cli.py snapshot Documentales/01_El_viaje_del_silicio/GUION_LITERARIO_ES.md -m "Guion aprobado"
 $PY scripts/asset_cli.py versions Documentales/01_El_viaje_del_silicio/GUION_LITERARIO_ES.md
 $PY scripts/asset_cli.py restore  Documentales/01_El_viaje_del_silicio/GUION_LITERARIO_ES.md <commit>

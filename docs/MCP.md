@@ -61,7 +61,7 @@ Transporte: **stdio** (JSON-RPC de MCP). El servidor no imprime nada en stdout f
 protocolo; los logs de FastMCP van a stderr. Carga SQLite/Git de forma perezosa en la
 primera herramienta que lo necesita (no bloquea el handshake).
 
-## 2. Herramientas expuestas (43)
+## 2. Herramientas expuestas (51)
 
 En OpenCode se muestran con el prefijo del servidor MCP (`meridiano-system_<tool>`; en Code
 Mode: `tools["meridiano-system"].<tool>`). Los nombres exactos pueden variar según la
@@ -82,7 +82,7 @@ versión de OpenCode: usa `overview` como primera llamada.
 |---|---|
 | `read_document(path, offset=0, max_chars=30000)` | Lee un documento de texto del canal (guiones, tratado, preferencias, FUENTES, estrategias…). |
 | `write_document(path, content, message="", project_id=None)` | Guarda un documento de texto **auto-versionando** el contenido anterior en Git local. |
-| `inbox(format="json"\|"markdown", include_resolved=False)` | Bandeja lista para trabajar: comentarios, anotaciones y redes pendientes (JSON) o el Markdown completo. |
+| `inbox(format="json"\|"markdown", include_resolved=False)` | Bandeja lista para trabajar: comentarios, anotaciones, **diseños visuales de guion** y redes pendientes (JSON) o el Markdown completo. |
 | `export_state()` | Escribe `exports/estado_sistema.json` y devuelve la ruta. |
 
 ### Comentarios (Contenido y Marketing)
@@ -101,6 +101,18 @@ versión de OpenCode: usa `overview` como primera llamada.
 | `resolve_annotation(annotation_id, note="")` | Marca resuelta. |
 | `reopen_annotation(annotation_id)` | Reabre. |
 | `delete_annotation(annotation_id, confirm=True)` | Elimina con confirmación explícita. |
+
+### Diseños visuales de guion
+| Herramienta | Qué hace |
+|---|---|
+| `list_script_designs(project_id, script_rel=None, include_done=False)` | Lista los diseños visuales del guion (abiertos por defecto): fragmento citado, líneas/offsets, descripción, estado y adjuntos con `rel_path`/`abs_path`. |
+| `get_script_design(design_id)` | Ficha completa de un diseño y sus adjuntos. |
+| `add_script_design(project_id, script_rel, quote="", title="", description="", kind="visual", start_offset=None, end_offset=None)` | Crea un diseño anclado a un fragmento del guion (`kind`: `visual`, `animacion`, `imagen`, `video`, `rotulo`, `transicion`, `grafico`, `mapa`, `otro`). |
+| `update_script_design(design_id, title=None, description=None, kind=None, status=None, quote=None, start_offset=None, end_offset=None)` | Actualiza el diseño o reancla su fragmento. |
+| `resolve_script_design(design_id, note="")` | Marca el diseño como **implementado** tras aplicarlo en la edición. |
+| `reopen_script_design(design_id)` | Lo reabre. |
+| `delete_script_design(design_id, confirm=True)` | Elimina el diseño y sus adjuntos copiados (requiere confirmación). |
+| `attach_script_design_media(design_id, media_path)` | Copia una imagen o video local a `Documentales/<ep>/diseno_visual/<design_id>/`, lo versiona en Git y lo adjunta al diseño. |
 
 ### Comentarios de redes y respuestas
 | Herramienta | Qué hace |
@@ -175,8 +187,8 @@ y el diff de mensajes de versión.
 1. `overview()` → `inbox()`.
 2. Para cada pendiente: `get_asset` / `get_project` / `read_document`.
 3. Ejecutar el cambio real en `Canal/` respetando el Tratado.
-4. Versionar: `write_document` (auto) o `snapshot_asset` antes/después de binarios.
-5. Cerrar el estado: `resolve_comment`, `resolve_annotation`, `reply_social_comment`.
+4. Versionar: `write_document` (auto y reancla los diseños del guion) o `snapshot_asset` antes/después de binarios.
+5. Cerrar el estado: `resolve_comment`, `resolve_annotation`, `resolve_script_design`, `reply_social_comment`.
 6. `inbox()` de nuevo y respuesta breve al director (IDs + commits + pendientes).
 
 ## 5. Seguridad y límites
@@ -203,7 +215,10 @@ cd System
 `tests/test_mcp.py` levanta un servidor MCP real por stdio contra un canal temporal y
 verifica: overview, proyectos, activos, búsqueda, edición de metadatos, lectura/escritura
 de documentos con auto-versionado y restauración, comentarios, bandeja, anotaciones,
+diseños visuales de guion (crear, adjuntar imagen, listar, resolver, reabrir y eliminar),
 respuestas de audiencia, informes, cuentas, memorias, identidad, Pedernal y exportación.
+`tests/test_script_designs.py` cubre anclaje/reanclaje de citas, adjuntos, bandeja y el
+flujo del editor de guion en modo offscreen.
 
 ## 7. Solución de problemas
 

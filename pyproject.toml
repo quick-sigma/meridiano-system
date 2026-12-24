@@ -1,6 +1,6 @@
 [project]
 name = "meridiano-system"
-version = "1.0.0"
+version = "1.4.0"
 description = "Sistema de escritorio para la producción y memoria del canal de documentales MERIDIANO (PyQt6 + SQLite + Git local)."
 readme = "README.md"
 requires-python = ">=3.10"

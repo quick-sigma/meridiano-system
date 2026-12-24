@@ -1,5 +1,7 @@
 # Roadmap y límites conocidos
 
+> **v1.4 (diseños visuales del guion):** editor de guion en pantalla dividida con selección de fragmentos, descripción visual, adjuntos de imagen/video versionados y exportación a la bandeja/MCP (51 herramientas) para que el modelo los lea asociados al trozo respectivo e implemente el diseño; 34 pruebas.
+>
 > **v1.3 (rendimiento):** perfilado + hilos para cargas (transacción única SQLite, ffprobe en paralelo, pestañas perezosas, formas de onda/pósters asíncronos) y binding de C (`_native.c` → `_native.so`) con benchmark reproducible en `docs/RENDIMIENTO.md`; 29 pruebas.
 
 ## Estado v1.0 (diciembre 2026)
@@ -18,7 +20,10 @@ Completado y verificado:
 - **v1.1:** servidor MCP local `meridiano-system` (43 herramientas, 3 recursos), 4 skills de
   OpenCode (incluida `iniciar-meridiano-system`), lanzador `scripts/start_system.py`, integración de
   `create-video` con System e instalador `scripts/install_opencode.py` (23 pruebas en verde).
-- 23 pruebas automatizadas y capturas reproducibles.
+- **v1.3:** rendimiento con hilos, pestañas perezosas, caché de ondas, binding de C y benchmark.
+- **v1.4:** editor de guion con diseños visuales anclados a fragmentos, adjuntos de imagen/video,
+  exportación a la bandeja y capa MCP ampliada a 51 herramientas (34 pruebas en verde).
+- 34 pruebas automatizadas y capturas reproducibles.
 
 ## Próximos pasos sugeridos
 

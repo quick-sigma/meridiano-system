@@ -55,7 +55,7 @@ def build_application(argv: list[str] | None = None) -> tuple[QApplication, argp
 def main(argv: list[str] | None = None) -> int:
     app, args = build_application(argv)
     if args.version:
-        print("MERIDIANO System 1.0.0")
+        print("MERIDIANO System 1.4.0")
         return 0
     channel_root, is_demo = resolve_channel_root(args.canal, force_demo=args.demo)
     data_dir = resolve_data_dir(channel_root, is_demo, args.data_dir)

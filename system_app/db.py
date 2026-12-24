@@ -139,6 +139,26 @@ CREATE TABLE IF NOT EXISTS activity (
     detail TEXT NOT NULL DEFAULT '',
     created_at TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS script_designs (
+    id TEXT PRIMARY KEY,
+    project_id TEXT NOT NULL,
+    script_rel TEXT NOT NULL,
+    quote TEXT NOT NULL,
+    start_offset INTEGER NOT NULL DEFAULT 0,
+    end_offset INTEGER NOT NULL DEFAULT 0,
+    line_start INTEGER,
+    line_end INTEGER,
+    title TEXT NOT NULL DEFAULT '',
+    kind TEXT NOT NULL DEFAULT 'visual',
+    description TEXT NOT NULL DEFAULT '',
+    attachments_json TEXT NOT NULL DEFAULT '[]',
+    status TEXT NOT NULL DEFAULT 'abierto',
+    anchor_ok INTEGER NOT NULL DEFAULT 1,
+    author TEXT NOT NULL DEFAULT 'Director',
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_script_designs ON script_designs(project_id, script_rel);
 """
 
 
@@ -502,6 +522,86 @@ class Store:
         with self.connect() as con:
             con.execute("DELETE FROM annotations WHERE id=?", (aid,))
 
+    # ---------------------------------------------------------- script designs
+    @staticmethod
+    def _design_from_row(row: sqlite3.Row) -> dict:
+        d = dict(row)
+        d["attachments"] = _loads(d.pop("attachments_json", "[]"), []) or []
+        d["anchor_ok"] = bool(d.get("anchor_ok", 1))
+        return d
+
+    def list_script_designs(self, project_id: str | None = None, script_rel: str | None = None,
+                            status: str | None = None) -> list[dict]:
+        q = "SELECT * FROM script_designs WHERE 1=1"
+        args: list[Any] = []
+        if project_id:
+            q += " AND project_id=?"
+            args.append(project_id)
+        if script_rel:
+            q += " AND script_rel=?"
+            args.append(script_rel)
+        if status:
+            q += " AND status=?"
+            args.append(status)
+        q += " ORDER BY COALESCE(line_start, 0), start_offset, created_at"
+        with self.connect() as con:
+            rows = con.execute(q, args).fetchall()
+        return [self._design_from_row(r) for r in rows]
+
+    def get_script_design(self, design_id: str) -> dict | None:
+        with self.connect() as con:
+            row = con.execute("SELECT * FROM script_designs WHERE id=?", (design_id,)).fetchone()
+        return self._design_from_row(row) if row else None
+
+    def add_script_design(self, project_id: str, script_rel: str, quote: str,
+                          start_offset: int = 0, end_offset: int = 0,
+                          line_start: int | None = None, line_end: int | None = None,
+                          title: str = "", description: str = "", kind: str = "visual",
+                          attachments: list[dict] | None = None, status: str = "abierto",
+                          anchor_ok: bool = True, author: str = "Director") -> dict:
+        did = new_id("sd_")
+        ts = now_iso()
+        with self.connect() as con:
+            con.execute(
+                """INSERT INTO script_designs(id, project_id, script_rel, quote, start_offset, end_offset,
+                                              line_start, line_end, title, kind, description,
+                                              attachments_json, status, anchor_ok, author, created_at, updated_at)
+                   VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+                (did, project_id, script_rel, quote, int(start_offset), int(end_offset),
+                 line_start, line_end, title.strip(), kind, description.strip(),
+                 json.dumps(attachments or [], ensure_ascii=False), status,
+                 1 if anchor_ok else 0, author, ts, ts),
+            )
+        return self.get_script_design(did)  # type: ignore[return-value]
+
+    def update_script_design(self, design_id: str, **fields) -> None:
+        allowed = {"script_rel", "quote", "start_offset", "end_offset", "line_start", "line_end",
+                   "title", "kind", "description", "attachments", "status", "anchor_ok"}
+        sets, args = [], []
+        for k, v in fields.items():
+            if k not in allowed:
+                continue
+            if k == "attachments":
+                sets.append("attachments_json=?")
+                args.append(json.dumps(v or [], ensure_ascii=False))
+            elif k == "anchor_ok":
+                sets.append("anchor_ok=?")
+                args.append(1 if v else 0)
+            else:
+                sets.append(f"{k}=?")
+                args.append(v)
+        if not sets:
+            return
+        sets.append("updated_at=?")
+        args.append(now_iso())
+        args.append(design_id)
+        with self.connect() as con:
+            con.execute(f"UPDATE script_designs SET {', '.join(sets)} WHERE id=?", args)
+
+    def delete_script_design(self, design_id: str) -> None:
+        with self.connect() as con:
+            con.execute("DELETE FROM script_designs WHERE id=?", (design_id,))
+
     # ------------------------------------------------------ social comments
     def list_social_comments(self, project_id: str) -> list[dict]:
         with self.connect() as con:
@@ -693,8 +793,8 @@ class Store:
     # --------------------------------------------------------------- exports
     def export_snapshot(self) -> dict:
         """Volcado completo para respaldo / lectura de OpenCode."""
-        tables = ["projects", "assets", "comments", "annotations", "social_comments",
-                  "accounts", "reports", "memories", "asset_versions", "activity"]
+        tables = ["projects", "assets", "comments", "annotations", "script_designs",
+                  "social_comments", "accounts", "reports", "memories", "asset_versions", "activity"]
         out: dict[str, Any] = {"generado_en": now_iso(), "kv": {}}
         with self.connect() as con:
             for key, value in con.execute("SELECT key, value FROM kv").fetchall():

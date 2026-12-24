@@ -84,6 +84,12 @@ def main() -> int:
     p_sync = sub.add_parser("sync", help="Reindexar el canal en SQLite")
     p_sync.add_argument("--json", action="store_true")
 
+    p_des = sub.add_parser("designs", help="Listar diseños visuales de guion")
+    p_des.add_argument("--project", help="ID de proyecto (p. ej. ep01)")
+    p_des.add_argument("--script", help="Ruta relativa del guion")
+    p_des.add_argument("--all", action="store_true", help="Incluir implementados y descartados")
+    p_des.add_argument("--json", action="store_true")
+
     args = ap.parse_args()
     service, store = build(args)
 
@@ -145,6 +151,29 @@ def main() -> int:
         counts = sync_channel(store, service.root, service.data_dir)
         service.export_inbox()
         print(json.dumps(counts, ensure_ascii=False) if args.json else f"Sincronizado: {counts}")
+        return 0
+
+    if args.cmd == "designs":
+        items = service.list_script_designs(project_id=args.project, script_rel=args.script)
+        if not args.all:
+            items = [d for d in items if d["status"] == "abierto"]
+        for d in items:
+            d["attachments"] = service._attach_abs(d.get("attachments") or [])
+        if args.json:
+            print(json.dumps(items, ensure_ascii=False, indent=2))
+        elif not items:
+            print("Sin diseños visuales abiertos.")
+        else:
+            for d in items:
+                title = d.get("title") or "Diseño sin título"
+                print(f"{d['id']}  [{d['kind']} · {d['status']}]  {title}")
+                print(f"  Guion: {d['script_rel']} · líneas {d.get('line_start')}–{d.get('line_end')}")
+                quote = " ".join((d.get("quote") or "").split())
+                print(f"  Fragmento: «{quote[:160]}{'…' if len(quote) > 160 else ''}»")
+                if d.get("description"):
+                    print(f"  Descripción: {d['description']}")
+                for a in d["attachments"]:
+                    print(f"  Adjunto ({a.get('kind')}): {a.get('rel_path')}")
         return 0
     return 0
 

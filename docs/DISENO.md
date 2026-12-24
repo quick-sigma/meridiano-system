@@ -154,3 +154,14 @@ A pedido de Jaime se perfiló y optimizó System: cargas en hilos (sincronizaci�
 formas de onda y pósters), binding de C compilado con gcc (`_native.c`) para el cálculo
 de envolventes y benchmark reproducible. Evidencia y límites en `docs/RENDIMIENTO.md`.
 Ver `docs/PROMPTS.md` secciones 1.8 y 2.15.
+
+
+## 8. Ampliación v1.4 — editor de guion con diseños visuales
+
+A pedido de Jaime, porque a veces los modelos LLM no son buenos en diseño visual y hacía falta
+una dirección más clara: al pulsar **Editar guion** se abre una pantalla dividida para
+seleccionar fragmentos del guion y crear **diseños visuales** con título, tipo, descripción y
+adjuntos de imagen/video. Cada diseño queda anclado al trozo exacto del guion (cita, líneas y
+offsets que se reanclan al guardar) y se exporta a la bandeja y a la capa MCP para que el
+modelo lo lea asociado a ese fragmento e implemente lo descrito.
+Ver `docs/PROMPTS.md` secciones 1.9 y 2.16.

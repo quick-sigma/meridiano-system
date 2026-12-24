@@ -161,7 +161,7 @@ class ProjectPage(QWidget):
         self.inbox_btn = make_button("Bandeja OpenCode", "inbox", "outline", color=theme.AMBER_BRIGHT, icon_size=15, on_click=self.inboxRequested.emit)
         self.inbox_btn.setStyleSheet("QPushButton { padding:8px 9px; font-size:11.5px; text-align:left; }")
         sl.addWidget(self.inbox_btn)
-        foot = QLabel(f"SQLite + Git local · System v1.0")
+        foot = QLabel(f"SQLite + Git local · System v1.4")
         foot.setStyleSheet(f"color:{theme.FAINT}; font-size:10px; padding-left:4px;")
         sl.addWidget(foot)
         root.addWidget(side)

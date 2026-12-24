@@ -86,9 +86,17 @@ Y modifica la skill create video para añadir los flujos del nuevo sistema
 ```text
 Perfecto ahroa puedes optimizarlo con hilos para las cargas y con binding de C para subir su rendimiento perfilalo debuggealo y optimizalo meintras mas rapido valla mejor
 ```
+
+### 1.9. Editor de guion con diseños visuales y adjuntos (v1.4)
+
+```text
+Meridiano system necesita una actuaizacion un nuevo editor que permita señalar en el uion y crear diseños con descripciones visuales que permitan adjuntar imaen y video :o pono cuando se llame a editar uion una pantala dividida donde se puedan seleccionar partess del ion y adjuntar explicaciones sobre el diseño visual imaenes etc. y el modelo pueda leerlas asociados al trozo respectivo para poder implementarlas
+```
+
+> **Motivación del director:** «Me di cuenta de que a veces los LLM no eran muy buenos en diseño visual, así que hice un cambio que permite una dirección más clara».
 ---
 
-## 2. Prompt corregido y extendido (especificación v1.0 + ampliaciones v1.1, v1.2 y v1.3)
+## 2. Prompt corregido y extendido (especificación v1.0 + ampliaciones v1.1, v1.2, v1.3 y v1.4)
 
 > **Nota de autoría.** Esta versión corrige ortografía y tecnicismos, ordena los requisitos
 > y añade criterios de aceptación verificables. **No cambia el diseño ni la autoría:**
@@ -378,6 +386,43 @@ C para aumentar el rendimiento, perfilando, depurando y mejorando de forma medib
   cargar otra pista; invalidación de tareas asíncronas obsoletas; detección de instancias por
   data-dir; pruebas C vs Python.
 - **Evidencia:** `scripts/benchmark_system.py` y `docs/RENDIMIENTO.md`; 29 pruebas en verde.
+
+### 2.16. Editor de guion con diseños visuales, adjuntos de imagen/video y lectura por el modelo (v1.4)
+
+**Diseño solicitado por Jaime:** un nuevo editor que permita señalar en el guion y crear diseños
+con descripciones visuales que permitan adjuntar imagen y video; al pulsar Editar guion, una
+pantalla dividida para seleccionar partes del guion y adjuntar explicaciones sobre el diseño
+visual, imágenes, etc., y que el modelo pueda leerlas asociadas al trozo respectivo para
+implementarlas.
+
+**Motivación:** a veces los modelos LLM no son suficientemente buenos en diseño visual; este
+cambio permite dar una **dirección más clara**, anclada al texto exacto del guion y con
+referencias visuales adjuntas.
+
+- **Pantalla dividida al editar guion:** editor Markdown a la izquierda; panel derecho con
+  pestañas **Diseños** y **Comentarios** (en edición se abre automáticamente Diseños).
+- **Selección de fragmentos:** se selecciona texto y se crea un diseño con **Nuevo con
+  selección** (Ctrl+Shift+D o menú contextual). El diseño guarda la cita exacta, las líneas y
+  los offsets; los fragmentos con diseño se resaltan en el editor y las tarjetas permiten
+  volver a seleccionar su trozo. Al guardar el guion los anclajes se **reanclan** solos; si
+  una cita desaparece se marca «ancla perdida».
+- **Detalle del diseño:** título, tipo (diseño visual, animación, imagen, video, rótulo,
+  transición, gráfico, mapa, otro), estado (abierto, implementado, descartado) y descripción
+  visual. Botones **Implementado/Reabrir**, **Guardar** y **Eliminar**.
+- **Adjuntos de imagen y video:** se copian a
+  `Documentales/<ep>/diseno_visual/<id>/` y se versionan en Git local (≤150 MB); se muestran
+  con miniatura/póster cacheado, se abren con doble clic y se pueden quitar. También se puede
+  arrastrar un archivo al editor.
+- **Lectura por el modelo:** tabla SQLite `script_designs` (prefijo `sd_`); exportación a
+  `opencode_inbox.md` (sección «Diseños visuales del guion abiertos») y
+  `opencode_inbox.json` (`disenos_guion_abiertos`) con cita, líneas, descripción y adjuntos
+  (ruta relativa y absoluta); 8 herramientas MCP nuevas (total 51: `list_script_designs`,
+  `get_script_design`, `add_script_design`, `update_script_design`,
+  `resolve_script_design`, `reopen_script_design`, `delete_script_design`,
+  `attach_script_design_media`), `inbox()['disenos_guion']`, búsqueda y
+  `scripts/asset_cli.py designs`. Skills `meridiano-system` y `create-video` actualizadas.
+- **Pruebas:** `tests/test_script_designs.py` (anclaje/reanclaje, CRUD, adjuntos, bandeja,
+  CLI/MCP y editor offscreen) + ampliación de `tests/test_mcp.py`; total 34 pruebas en verde.
 ---
 
 ## 3. Correcciones editoriales aplicadas al prompt

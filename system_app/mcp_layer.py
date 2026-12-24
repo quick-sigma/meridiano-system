@@ -22,6 +22,7 @@ from mcp.server.fastmcp import FastMCP
 from .db import now_iso
 from .ingest import human_size, read_text, sync_channel
 from .paths import make_dirs, resolve_channel_root, resolve_data_dir
+from .script_designs import SCRIPT_DESIGN_KINDS, SCRIPT_DESIGN_STATUSES
 from .service import SystemService, service_bootstrap
 
 TEXT_EXTENSIONS = {".md", ".txt", ".json", ".srt", ".vtt", ".csv", ".yaml", ".yml", ".py", ".sh", ".toml"}
@@ -106,8 +107,10 @@ def build_server(ctx: CanalContext | None = None, name: str = "meridiano-system"
         name,
         instructions=(
             "Capa MCP de MERIDIANO System. Empieza con overview e inbox para ver pendientes. "
-            "Lee los comentarios y anotaciones abiertas, ejecuta los cambios en los archivos del canal, "
-            "versiona con snapshot_asset/write_document y marca los elementos como resueltos. "
+            "Lee los comentarios, anotaciones y diseños visuales de guion abiertos, ejecuta los cambios "
+            "en los archivos del canal (cada diseño visual cita el fragmento exacto del guion y adjunta "
+            "imágenes/video en attachments), versiona con snapshot_asset/write_document y marca los "
+            "elementos como resueltos con resolve_comment/resolve_annotation/resolve_script_design. "
             "No publiques en redes externas: prepara y guarda las respuestas con reply_social_comment."
         ),
     )
@@ -122,12 +125,29 @@ def build_server(ctx: CanalContext | None = None, name: str = "meridiano-system"
         comments = 0
         annotations = 0
         socials = 0
+        designs = 0
         for p in projects:
             comments += len([c for c in store.list_comments(p) if c["status"] != "resuelto"])
             annotations += len([a for a in store.list_annotations(p) if a["status"] != "resuelto"])
             socials += len([s for s in store.list_social_comments(p) if s["status"] == "pendiente"])
+            designs += len([d for d in store.list_script_designs(p) if d["status"] == "abierto"])
         return {"comentarios_abiertos": comments, "anotaciones_abiertas": annotations,
-                "comentarios_redes_pendientes": socials}
+                "disenos_guion_abiertos": designs, "comentarios_redes_pendientes": socials}
+
+    def _design_payload(d: dict, project: dict | None = None) -> dict:
+        item = dict(d)
+        if project:
+            item["project_label"] = _project_label(project, d["project_id"])
+        atts = []
+        for a in d.get("attachments") or []:
+            att = dict(a)
+            rel = att.get("rel_path", "")
+            abs_p = (ctx.service.root / rel) if rel else None
+            att["abs_path"] = str(abs_p) if abs_p else ""
+            att["exists"] = bool(abs_p and abs_p.is_file())
+            atts.append(att)
+        item["attachments"] = atts
+        return item
 
     def _resolve_path(path: str) -> str:
         return ctx.service.fs.rel_path(path)
@@ -166,10 +186,10 @@ def build_server(ctx: CanalContext | None = None, name: str = "meridiano-system"
             "cuentas": len(store.list_accounts()),
             "archivos_versionados": len(store.distinct_versioned()),
             "flujo_recomendado": [
-                "1. inbox() para leer comentarios, anotaciones y respuestas pendientes.",
-                "2. Ejecutar los cambios en los archivos reales del canal.",
-                "3. Versionar con snapshot_asset() o write_document() (auto-versiona).",
-                "4. Marcar resuelto con resolve_comment()/resolve_annotation() o reply_social_comment().",
+                "1. inbox() para leer comentarios, anotaciones, diseños visuales de guion y respuestas pendientes.",
+                "2. Ejecutar los cambios en los archivos reales del canal (los diseños visuales citan el fragmento exacto del guion y adjuntan imágenes/video de referencia).",
+                "3. Versionar con snapshot_asset() o write_document() (auto-versiona y reancla los diseños del guion).",
+                "4. Marcar resuelto con resolve_comment()/resolve_annotation()/resolve_script_design() o reply_social_comment().",
                 "5. Volver a llamar inbox() y responder al director con IDs y commits.",
             ],
         }
@@ -279,13 +299,13 @@ def build_server(ctx: CanalContext | None = None, name: str = "meridiano-system"
                limit: int = 15) -> dict[str, Any]:
         """Busca en todo el sistema: activos, comentarios, anotaciones, redes, memorias, informes y cuentas.
 
-        kinds: subconjunto opcional de ['project','asset','comment','annotation','social','report','memory','account'].
+        kinds: subconjunto opcional de ['project','asset','comment','annotation','script_design','social','report','memory','account'].
         """
         store, _ = ctx.ensure()
         q = (query or "").strip().lower()
         if len(q) < 2:
             raise ValueError("La búsqueda necesita al menos 2 caracteres.")
-        wanted = set(kinds) if kinds else {"project", "asset", "comment", "annotation", "social", "report", "memory", "account"}
+        wanted = set(kinds) if kinds else {"project", "asset", "comment", "annotation", "script_design", "social", "report", "memory", "account"}
         limit = max(1, min(int(limit), 50))
         hits: list[dict] = []
 
@@ -328,6 +348,11 @@ def build_server(ctx: CanalContext | None = None, name: str = "meridiano-system"
             if "annotation" in wanted:
                 for an in store.list_annotations(pid):
                     add("annotation", an["id"], f"{an['t']:.1f}s · {an['kind']} [{an['status']}]", an["body"], pid)
+            if "script_design" in wanted:
+                for d in store.list_script_designs(pid):
+                    add("script_design", d["id"],
+                        f"[{d['kind']}] {d.get('title') or 'Diseño visual'} · {d.get('script_rel', '')}",
+                        f"{d.get('quote', '')} {d.get('description', '')}", pid)
             if "social" in wanted:
                 for s in store.list_social_comments(pid):
                     add("social", s["id"], f"{s['platform']} · {s['author']} [{s['status']}]",
@@ -380,6 +405,7 @@ def build_server(ctx: CanalContext | None = None, name: str = "meridiano-system"
         return {
             "saved": True, "rel_path": rel, "project_id": pid, "message": msg,
             "previous_snapshot": result.get("previous_snapshot"),
+            "designs_reanchored": result.get("designs_reanchored", 0),
             "hint": "El contenido anterior quedó versionado si el archivo cambió. Usa list_versions(path) para ver el historial.",
         }
 
@@ -399,6 +425,7 @@ def build_server(ctx: CanalContext | None = None, name: str = "meridiano-system"
         pmap = {p["id"]: p for p in projects}
         comments = []
         annotations = []
+        designs = []
         socials = []
         for p in projects:
             pid = p["id"]
@@ -408,6 +435,9 @@ def build_server(ctx: CanalContext | None = None, name: str = "meridiano-system"
             for a in store.list_annotations(pid):
                 if items_status(a["status"]):
                     annotations.append({**a, "project_label": _project_label(pmap.get(pid), pid)})
+            for d in store.list_script_designs(pid):
+                if include_resolved or d["status"] == "abierto":
+                    designs.append(_design_payload(d, pmap.get(pid)))
             for s in store.list_social_comments(pid):
                 if include_resolved or s["status"] == "pendiente":
                     socials.append({**s, "project_label": _project_label(pmap.get(pid), pid)})
@@ -418,10 +448,12 @@ def build_server(ctx: CanalContext | None = None, name: str = "meridiano-system"
                          "json": str(svc.exports_dir / "opencode_inbox.json"),
                          "memoria": str(svc.exports_dir / "memoria_para_opencode.md")},
             "counts": {"comentarios": len(comments), "anotaciones": len(annotations),
+                       "disenos_guion": len(designs),
                        "redes_pendientes": len([s for s in socials if s["status"] == "pendiente"]),
                        "memorias": len(store.list_memories())},
             "comentarios": comments,
             "anotaciones": annotations,
+            "disenos_guion": designs,
             "comentarios_redes": socials,
         }
 
@@ -546,6 +578,119 @@ def build_server(ctx: CanalContext | None = None, name: str = "meridiano-system"
             raise ValueError("delete_annotation es irreversible: usa confirm=True solo si el director lo pidió.")
         svc.delete_annotation(annotation_id)
         return {"deleted": True, "annotation_id": annotation_id}
+
+    # ------------------------------------------------------- diseños de guion
+    @mcp.tool()
+    def list_script_designs(project_id: str, script_rel: str | None = None,
+                            include_done: bool = False) -> dict[str, Any]:
+        """Lista los diseños visuales de guion de un proyecto.
+
+        Cada diseño está anclado a un fragmento del guion (quote, offsets, líneas), tiene una
+        descripción visual y adjuntos de imagen/video. Por defecto solo devuelve los abiertos.
+        """
+        store, svc = ctx.ensure()
+        p = store.get_project(project_id)
+        if not p:
+            raise ValueError(f"Proyecto no encontrado: {project_id}")
+        items = svc.list_script_designs(project_id, script_rel=script_rel)
+        if not include_done:
+            items = [d for d in items if d["status"] == "abierto"]
+        return {
+            "project_id": project_id,
+            "script_rel": svc.fs.rel_path(script_rel) if script_rel else None,
+            "total": len(items),
+            "designs": [_design_payload(d, p) for d in items],
+            "nota": "Cada diseño cita el fragmento del guion (quote + start_offset/end_offset + line_start/line_end) "
+                    "y adjunta imágenes/video de referencia; implementa lo descrito en la edición y luego usa "
+                    "resolve_script_design(design_id).",
+        }
+
+    @mcp.tool()
+    def get_script_design(design_id: str) -> dict[str, Any]:
+        """Ficha completa de un diseño visual de guion, incluidos sus adjuntos (imagen/video)."""
+        store, svc = ctx.ensure()
+        d = store.get_script_design(design_id)
+        if not d:
+            raise ValueError(f"Diseño visual no encontrado: {design_id}")
+        return _design_payload(d, store.get_project(d["project_id"]))
+
+    @mcp.tool()
+    def add_script_design(project_id: str, script_rel: str, quote: str = "", title: str = "",
+                          description: str = "", kind: str = "visual",
+                          start_offset: int | None = None, end_offset: int | None = None) -> dict[str, Any]:
+        """Crea un diseño visual anclado a un fragmento exacto del guion (cita y/o offsets)."""
+        store, svc = ctx.ensure()
+        if not store.get_project(project_id):
+            raise ValueError(f"Proyecto no encontrado: {project_id}")
+        if kind not in SCRIPT_DESIGN_KINDS:
+            raise ValueError(f"kind inválido: {kind}. Usa: {sorted(SCRIPT_DESIGN_KINDS)}")
+        d = svc.add_script_design(project_id=project_id, script_rel=script_rel, quote=quote,
+                                  start_offset=start_offset, end_offset=end_offset,
+                                  title=title, description=description, kind=kind, author="OpenCode")
+        return {"design": _design_payload(d, store.get_project(project_id))}
+
+    @mcp.tool()
+    def update_script_design(design_id: str, title: str | None = None, description: str | None = None,
+                             kind: str | None = None, status: str | None = None,
+                             quote: str | None = None, start_offset: int | None = None,
+                             end_offset: int | None = None) -> dict[str, Any]:
+        """Actualiza un diseño visual de guion (título, descripción, tipo, estado o reancla el fragmento)."""
+        store, svc = ctx.ensure()
+        if not store.get_script_design(design_id):
+            raise ValueError(f"Diseño visual no encontrado: {design_id}")
+        fields: dict[str, Any] = {}
+        for k, v in (("title", title), ("description", description), ("kind", kind),
+                     ("status", status), ("quote", quote), ("start_offset", start_offset),
+                     ("end_offset", end_offset)):
+            if v is not None:
+                fields[k] = v
+        if not fields:
+            raise ValueError("Envía al menos un campo a actualizar.")
+        d = svc.update_script_design(design_id, **fields)
+        return {"updated": True, "design": _design_payload(d, store.get_project(d["project_id"]))}
+
+    @mcp.tool()
+    def resolve_script_design(design_id: str, note: str = "") -> dict[str, Any]:
+        """Marca un diseño visual del guion como implementado tras aplicar el cambio en el video."""
+        store, svc = ctx.ensure()
+        d = svc.resolve_script_design(design_id, note)
+        return {"resolved": True, "design": _design_payload(d, store.get_project(d["project_id"]))}
+
+    @mcp.tool()
+    def reopen_script_design(design_id: str) -> dict[str, Any]:
+        """Reabre un diseño visual de guion (vuelve a estado abierto)."""
+        store, svc = ctx.ensure()
+        d = svc.reopen_script_design(design_id)
+        return {"reopened": True, "design": _design_payload(d, store.get_project(d["project_id"]))}
+
+    @mcp.tool()
+    def delete_script_design(design_id: str, confirm: bool = False) -> dict[str, Any]:
+        """Elimina un diseño visual de guion y sus adjuntos copiados. Requiere confirm=True."""
+        store, svc = ctx.ensure()
+        if not confirm:
+            raise ValueError("delete_script_design es irreversible: usa confirm=True solo si el director lo pidió.")
+        if not svc.delete_script_design(design_id):
+            raise ValueError(f"Diseño visual no encontrado: {design_id}")
+        return {"deleted": True, "design_id": design_id}
+
+    @mcp.tool()
+    def attach_script_design_media(design_id: str, media_path: str) -> dict[str, Any]:
+        """Adjunta una imagen o video local a un diseño visual de guion.
+
+        Copia el archivo a Documentales/<ep>/diseno_visual/<design_id>/ y lo versiona en Git local.
+        """
+        store, svc = ctx.ensure()
+        if not store.get_script_design(design_id):
+            raise ValueError(f"Diseño visual no encontrado: {design_id}")
+        src = Path(media_path).expanduser()
+        if not src.is_absolute():
+            src = svc.root / src
+        if not src.is_file():
+            raise ValueError(f"Archivo no encontrado: {media_path}")
+        att = svc.attach_design_media(design_id, src)
+        d = store.get_script_design(design_id)
+        return {"attached": True, "attachment": att,
+                "design": _design_payload(d, store.get_project(d["project_id"]))}
 
     # ---------------------------------------------------------------- redes
     @mcp.tool()

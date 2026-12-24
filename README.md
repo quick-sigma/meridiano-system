@@ -7,7 +7,7 @@ con **Git local**. Diseñado por **Jaime Adolfo Crispi Torres** como proyecto de
 ![Inicio de MERIDIANO System](docs/capturas/01_inicio_proyectos.png)
 
 > **Diseño:** Jaime Adolfo Crispi Torres · **Implementación asistida:** OpenCode ·
-> **Versión:** 1.0 · Los prompts originales y su versión corregida/extendida están en
+> **Versión:** 1.4 · Los prompts originales y su versión corregida/extendida están en
 > [`docs/PROMPTS.md`](docs/PROMPTS.md).
 
 ---
@@ -33,13 +33,20 @@ se exporta a una **bandeja de texto plano** que OpenCode puede leer y ejecutar.
      editor de respuesta, plantillas y estados.
 - **Comentarios en todas las categorías de Contenido y Marketing**, por elemento
   seleccionado o por sección, guardados en SQLite y exportados a OpenCode.
+- **Editor de guion con diseños visuales (v1.4):** al pulsar **Editar guion** se abre una
+  pantalla dividida (guion editable + panel de diseños). Se selecciona un fragmento del
+  guion y se crea un diseño visual con título, tipo, descripción y **adjuntos de imagen o
+  video** (copiados a `Documentales/<ep>/diseno_visual/<id>/` y versionados en Git local).
+  Los diseños quedan anclados al fragmento (cita, líneas y offsets que se reanclan al
+  guardar el guion), se exportan a la bandeja de OpenCode y se leen con las herramientas
+  MCP `list_script_designs` / `get_script_design` para implementarlos en el video.
 - **Rendimiento (v1.3):** sincronización en una sola transacción SQLite + `ffprobe` en
   paralelo, pestañas perezosas, formas de onda y pósters en hilos (`QThreadPool`),
   caché de envolventes y **binding de C** (`_native.c` → `_native.so`) para el cálculo de
   formas de onda. Ver [`docs/RENDIMIENTO.md`](docs/RENDIMIENTO.md).
 - **Capa MCP + skills para OpenCode (v1.1):** servidor MCP local `meridiano-system` con
-  43 herramientas (bandeja, comentarios, anotaciones, respuestas, informes, memoria, Git
-  local y edición manual) y 4 skills (`iniciar-meridiano-system`, `meridiano-system`,
+  51 herramientas (bandeja, comentarios, anotaciones, diseños visuales de guion, respuestas,
+  informes, memoria, Git local y edición manual) y 4 skills (`iniciar-meridiano-system`, `meridiano-system`,
   `meridiano-assets-git`, `meridiano-memoria`) instalables con `scripts/install_opencode.py`. Ver
   [`docs/MCP.md`](docs/MCP.md).
 - **Todo editable manualmente:** metadatos de cualquier asset, proyecto, guiones,
@@ -145,7 +152,9 @@ cd /ruta/a/Canal/System
 - **Editar metadatos de un asset:** botón *Editar metadatos* en clips, voces, música y
   fuentes; incluye campos comunes y «Otros campos (clave: valor)» para cualquier metadato.
   Los overrides sobreviven a las resincronizaciones.
-- **Editar documentos:** guión, tratado, preferencias, estrategia/campaña y vía de difusión
+- **Editar guion y diseños visuales:** el guion se edita en pantalla dividida con su panel
+  de diseños visuales (fragmento + descripción + imágenes/videos adjuntos); también se
+  editan tratado, preferencias, estrategia/campaña y vía de difusión
   se editan en su visor Markdown. Al guardar, el contenido anterior se versiona
   automáticamente en Git; el historial permite restaurar.
 - **Editar marketing:** cuentas, publicaciones, informes y comentarios tienen CRUD completo.
@@ -178,7 +187,8 @@ $PY scripts/asset_cli.py sync --json
 ## Capa MCP y skills
 
 - **Servidor MCP local `meridiano-system`** (`mcp_server.py`, transporte stdio, sin red):
-  43 herramientas para contexto (`overview`, `inbox`, `list_projects`, `list_assets`,
+  51 herramientas para contexto (`overview`, `inbox`, `list_projects`, `list_assets`,
+  `list_script_designs`, `get_script_design`, `resolve_script_design`,
   `search`…), cierre de pendientes (`resolve_comment`, `resolve_annotation`,
   `reply_social_comment`), marketing (`save_report`, `save_account`), memoria
   (`save_memory`, `update_identity`, `update_mascot`), versionado (`snapshot_asset`,
@@ -227,12 +237,14 @@ con `.venv/bin/python scripts/build_native.py` (si no hay gcc, se usa el respald
 .venv/bin/python -m pytest
 ```
 
-29 pruebas cubren SQLite (CRUD, overrides persistentes, counts, versiones), Git local
+34 pruebas cubren SQLite (CRUD, overrides persistentes, counts, versiones), Git local
 (snapshot, restauración reversible, backup de cambios sin versionar, auto-versionado al
 guardar, PDF adjunto, rutas fuera del canal), parsers de indexación (sidecars TASL,
 tablas `FUENTES.md` heterogéneas, niveles, helpers), el flujo MCP completo por stdio
 (`tests/test_mcp.py`) el instalador de skills/MCP (`tests/test_skills_install.py`), el lanzador de arranque
-(`tests/test_start_system.py`), el binding C vs Python y la caché de ondas (`tests/test_native.py`).
+(`tests/test_start_system.py`), el binding C vs Python y la caché de ondas (`tests/test_native.py`) y
+los diseños visuales de guion, sus adjuntos, la bandeja y el editor en offscreen
+(`tests/test_script_designs.py`).
 
 ## Estructura
 
@@ -245,7 +257,7 @@ System/
 │   ├── comments_panel.py · dialogs.py · poster.py · paths.py
 │   ├── native.py · _native.c     # binding C (ctypes) para formas de onda/RMS
 │   ├── async_tasks.py            # QThreadPool + señales para cargas en segundo plano
-│   ├── mcp_layer.py              # capa MCP local (43 herramientas + recursos)
+│   ├── mcp_layer.py              # capa MCP local (51 herramientas + recursos)
 │   └── ui/                       # pantallas (home, memoria, project, content, marketing, preview, responses)
 ├── assets/                       # fuentes OFL, iconos, marca
 ├── demo_data/                    # canal sintético + build_demo.py

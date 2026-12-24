@@ -55,9 +55,11 @@ async def _run_flow(canal: Path, data: Path, monkeypatch) -> None:
             tools = {t.name for t in (await session.list_tools()).tools}
             for name in ("overview", "inbox", "list_assets", "snapshot_asset", "restore_version",
                          "add_comment", "resolve_comment", "add_annotation", "reply_social_comment",
-                         "save_memory", "update_identity", "write_document", "read_document"):
+                         "save_memory", "update_identity", "write_document", "read_document",
+                         "list_script_designs", "add_script_design", "resolve_script_design",
+                         "attach_script_design_media"):
                 assert name in tools, name
-            assert len(tools) >= 40
+            assert len(tools) >= 50
 
             # contexto y proyectos
             ov = _data(await session.call_tool("overview", {}))
@@ -146,6 +148,37 @@ async def _run_flow(canal: Path, data: Path, monkeypatch) -> None:
             assert _data(await session.call_tool("list_annotations", {"project_id": "ep01", "include_resolved": True}))["total"] == 1
             _data(await session.call_tool("reopen_annotation", {"annotation_id": anid}))
             assert _data(await session.call_tool("list_annotations", {"project_id": "ep01"}))["total"] == 1
+
+            # diseños visuales de guion (anclados a fragmento + adjunto)
+            sd = _data(await session.call_tool("add_script_design", {
+                "project_id": "ep01", "script_rel": script, "quote": "Hola mundo",
+                "title": "Apertura", "description": "Plano macro con rótulo", "kind": "visual"}))
+            sdid = sd["design"]["id"]
+            assert sd["design"]["line_start"] == 3 and sd["design"]["anchor_ok"] is True
+            sd_img = canal / "referencia.png"
+            sd_img.write_bytes(b"\x89PNG\r\n\x1a\n" + b"0" * 24)
+            at = _data(await session.call_tool("attach_script_design_media", {"design_id": sdid, "media_path": str(sd_img)}))
+            assert at["attachment"]["kind"] == "imagen" and at["design"]["attachments"][0]["exists"] is True
+            listed = _data(await session.call_tool("list_script_designs", {"project_id": "ep01"}))
+            assert listed["total"] == 1 and listed["designs"][0]["title"] == "Apertura"
+            ib_d = _data(await session.call_tool("inbox", {}))
+            assert ib_d["counts"]["disenos_guion"] == 1 and ib_d["disenos_guion"][0]["id"] == sdid
+            md_d = (await session.call_tool("inbox", {"format": "markdown"})).content[0].text
+            assert "Diseños visuales del guion abiertos (1)" in md_d and "Hola mundo" in md_d
+            found_d = _data(await session.call_tool("search", {"query": "rótulo", "kinds": ["script_design"]}))
+            assert found_d["total_matches"] >= 1
+            upd = _data(await session.call_tool("update_script_design", {"design_id": sdid, "description": "Plano corregido"}))
+            assert upd["design"]["description"] == "Plano corregido"
+            _data(await session.call_tool("resolve_script_design", {"design_id": sdid, "note": "Hecho"}))
+            assert _data(await session.call_tool("inbox", {}))["counts"]["disenos_guion"] == 0
+            assert _data(await session.call_tool("list_script_designs", {"project_id": "ep01"}))["total"] == 0
+            assert _data(await session.call_tool("list_script_designs", {"project_id": "ep01", "include_done": True}))["total"] == 1
+            _data(await session.call_tool("reopen_script_design", {"design_id": sdid}))
+            assert _data(await session.call_tool("get_script_design", {"design_id": sdid}))["status"] == "abierto"
+            refused_d = await session.call_tool("delete_script_design", {"design_id": sdid})
+            assert refused_d.isError
+            _data(await session.call_tool("delete_script_design", {"design_id": sdid, "confirm": True}))
+            assert _data(await session.call_tool("list_script_designs", {"project_id": "ep01", "include_done": True}))["total"] == 0
 
             # comentarios de redes y respuestas
             sc = _data(await session.call_tool("add_social_comment", {

@@ -10,8 +10,13 @@ from pathlib import Path
 from typing import Any
 
 from .assets_fs import AssetVersionService, GitAssetFS
-from .db import Store, now_iso
-from .ingest import fmt_duration, read_text
+from .db import Store, new_id, now_iso
+from .ingest import fmt_duration, human_size, read_text
+from .script_designs import (
+    MAX_ATTACH_VERSION_BYTES, SCRIPT_DESIGN_KINDS, SCRIPT_DESIGN_STATUSES,
+    anchor_quote, excerpt_for_export, line_numbers_for_range, media_kind, media_mime,
+    normalize_text, reanchor_changes, safe_filename,
+)
 
 DEFAULT_IDENTITY: dict[str, Any] = {
     "name": "MERIDIANO",
@@ -342,6 +347,249 @@ class SystemService:
         self.store.log_activity(project_id, "edit", "Proyecto editado", ", ".join(overrides.keys()))
         self.export_inbox()
 
+    # -------------------------------------------------------- script designs
+    def _script_text(self, script_rel: str) -> str | None:
+        rel = self.fs.rel_path(script_rel)
+        p = self.root / rel
+        return normalize_text(read_text(p)) if p.is_file() else None
+
+    def _attach_abs(self, attachments: list[dict] | None) -> list[dict]:
+        out = []
+        for a in attachments or []:
+            item = dict(a)
+            rel = item.get("rel_path", "")
+            abs_p = (self.root / rel) if rel else None
+            item["abs_path"] = str(abs_p) if abs_p else ""
+            item["exists"] = bool(abs_p and abs_p.is_file())
+            out.append(item)
+        return out
+
+    def list_script_designs(self, project_id: str | None = None, script_rel: str | None = None,
+                            status: str | None = None) -> list[dict]:
+        rel = self.fs.rel_path(script_rel) if script_rel else None
+        return self.store.list_script_designs(project_id=project_id, script_rel=rel, status=status)
+
+    def add_script_design(self, project_id: str, script_rel: str, quote: str = "",
+                          start_offset: int | None = None, end_offset: int | None = None,
+                          title: str = "", description: str = "", kind: str = "visual",
+                          author: str = "Director", source_text: str | None = None) -> dict:
+        if not self.store.get_project(project_id):
+            raise ValueError(f"Proyecto no encontrado: {project_id}")
+        if kind not in SCRIPT_DESIGN_KINDS:
+            raise ValueError(f"kind inválido: {kind}. Usa: {sorted(SCRIPT_DESIGN_KINDS)}")
+        rel = self.fs.rel_path(script_rel)
+        if source_text is not None:
+            text = normalize_text(source_text)
+        else:
+            text = self._script_text(rel) or ""
+        quote = normalize_text(quote)
+        if not quote.strip() and start_offset is not None and end_offset is not None and text:
+            s = max(0, min(int(start_offset), len(text)))
+            e = max(s, min(int(end_offset), len(text)))
+            quote = text[s:e]
+        if not quote.strip():
+            raise ValueError("La cita del fragmento no puede estar vacía.")
+        if start_offset is not None and end_offset is not None:
+            s, e = int(start_offset), int(end_offset)
+            if text and (s < 0 or e > len(text) or text[s:e] != quote):
+                s, e, ok = anchor_quote(text, quote, start_offset=s, end_offset=e)
+            else:
+                ok = bool(text) and text[s:e] == quote
+            if not text:
+                ok = True
+        else:
+            s, e, ok = anchor_quote(text, quote)
+        if text:
+            ls, le = line_numbers_for_range(text, s, e)
+        else:
+            ls, le = 0, 0
+        d = self.store.add_script_design(
+            project_id=project_id, script_rel=rel, quote=quote, start_offset=s, end_offset=e,
+            line_start=ls, line_end=le, title=title, description=description, kind=kind,
+            anchor_ok=ok, author=author,
+        )
+        self.store.log_activity(project_id, "design",
+                                f"Diseño visual creado · {title.strip() or excerpt_for_export(quote, 60)}", rel)
+        self.export_inbox()
+        return d
+
+    def update_script_design(self, design_id: str, **fields) -> dict:
+        d = self.store.get_script_design(design_id)
+        if not d:
+            raise ValueError(f"Diseño visual no encontrado: {design_id}")
+        clean: dict[str, Any] = {}
+        for k in ("title", "description"):
+            if k in fields and fields[k] is not None:
+                clean[k] = str(fields[k]).strip()
+        if "kind" in fields and fields["kind"] is not None:
+            if fields["kind"] not in SCRIPT_DESIGN_KINDS:
+                raise ValueError(f"kind inválido: {fields['kind']}. Usa: {sorted(SCRIPT_DESIGN_KINDS)}")
+            clean["kind"] = fields["kind"]
+        if "status" in fields and fields["status"] is not None:
+            if fields["status"] not in SCRIPT_DESIGN_STATUSES:
+                raise ValueError(f"status inválido: {fields['status']}. Usa: {sorted(SCRIPT_DESIGN_STATUSES)}")
+            clean["status"] = fields["status"]
+        if "script_rel" in fields and fields["script_rel"] is not None:
+            clean["script_rel"] = self.fs.rel_path(fields["script_rel"])
+        if "quote" in fields and fields["quote"] is not None:
+            clean["quote"] = normalize_text(fields["quote"])
+            if not clean["quote"].strip():
+                raise ValueError("La cita del fragmento no puede estar vacía.")
+        needs_anchor = any(k in fields for k in ("quote", "start_offset", "end_offset", "script_rel"))
+        if needs_anchor:
+            rel = clean.get("script_rel", d["script_rel"])
+            quote = clean.get("quote", d["quote"])
+            hint_s = fields.get("start_offset", None if "quote" in clean else d["start_offset"])
+            hint_e = fields.get("end_offset", None if "quote" in clean else d["end_offset"])
+            text = self._script_text(rel)
+            if text is not None:
+                s, e, ok = anchor_quote(text, quote, hint_s, hint_e)
+                ls, le = line_numbers_for_range(text, s, e)
+                clean.update({"quote": quote, "start_offset": s, "end_offset": e,
+                              "line_start": ls, "line_end": le, "anchor_ok": ok})
+            else:
+                clean.update({"quote": quote,
+                              "start_offset": int(hint_s if hint_s is not None else d["start_offset"]),
+                              "end_offset": int(hint_e if hint_e is not None else d["end_offset"]),
+                              "anchor_ok": True})
+        if not clean:
+            return d
+        self.store.update_script_design(design_id, **clean)
+        self.store.log_activity(d["project_id"], "design",
+                                f"Diseño visual actualizado · {clean.get('title') or d.get('title') or design_id}",
+                                ", ".join(sorted(clean.keys())))
+        self.export_inbox()
+        return self.store.get_script_design(design_id)  # type: ignore[return-value]
+
+    def resolve_script_design(self, design_id: str, note: str = "") -> dict:
+        d = self.store.get_script_design(design_id)
+        if not d:
+            raise ValueError(f"Diseño visual no encontrado: {design_id}")
+        self.store.update_script_design(design_id, status="implementado")
+        if note.strip():
+            self.store.log_activity(d["project_id"], "mcp",
+                                    f"Diseño visual implementado · {d.get('title') or design_id}", note.strip())
+        self.export_inbox()
+        return self.store.get_script_design(design_id)  # type: ignore[return-value]
+
+    def reopen_script_design(self, design_id: str) -> dict:
+        d = self.store.get_script_design(design_id)
+        if not d:
+            raise ValueError(f"Diseño visual no encontrado: {design_id}")
+        self.store.update_script_design(design_id, status="abierto")
+        self.export_inbox()
+        return self.store.get_script_design(design_id)  # type: ignore[return-value]
+
+    def delete_script_design(self, design_id: str, remove_files: bool = True) -> bool:
+        d = self.store.get_script_design(design_id)
+        if not d:
+            return False
+        project = self.store.get_project(d["project_id"]) or {}
+        design_dir_rel = f"{str(project.get('dir_rel', '')).strip('/')}/diseno_visual/{design_id}"
+        if remove_files:
+            for att in d.get("attachments") or []:
+                rel = att.get("rel_path", "")
+                if rel.startswith(design_dir_rel + "/"):
+                    try:
+                        (self.root / rel).unlink(missing_ok=True)
+                    except OSError:
+                        pass
+            folder = self.root / design_dir_rel
+            try:
+                if folder.is_dir() and not any(folder.iterdir()):
+                    folder.rmdir()
+            except OSError:
+                pass
+        self.store.delete_script_design(design_id)
+        self.store.log_activity(d["project_id"], "design",
+                                f"Diseño visual eliminado · {d.get('title') or design_id}", d.get("script_rel", ""))
+        self.export_inbox()
+        return True
+
+    def reanchor_script_designs(self, script_rel: str, new_text: str | None = None) -> int:
+        rel = self.fs.rel_path(script_rel)
+        designs = self.store.list_script_designs(script_rel=rel)
+        if not designs:
+            return 0
+        text = normalize_text(new_text) if new_text is not None else (self._script_text(rel) or "")
+        changes = reanchor_changes(designs, text)
+        for ch in changes:
+            did = ch.pop("id")
+            self.store.update_script_design(did, **ch)
+        return len(changes)
+
+    def attach_design_media(self, design_id: str, source_path: str | Path) -> dict:
+        d = self.store.get_script_design(design_id)
+        if not d:
+            raise ValueError(f"Diseño visual no encontrado: {design_id}")
+        src = Path(source_path).expanduser()
+        if not src.is_file():
+            raise FileNotFoundError(str(src))
+        kind = media_kind(src)
+        if kind == "otro":
+            raise ValueError("Solo se admiten imágenes (.png, .jpg, .webp, .gif, .bmp, .tif, .svg) o videos (.mp4, .mov, .mkv, .webm, .avi, .m4v).")
+        project = self.store.get_project(d["project_id"]) or {}
+        if not project.get("dir_rel"):
+            raise ValueError("El proyecto no tiene carpeta en el canal.")
+        dest_dir = self.root / project["dir_rel"] / "diseno_visual" / design_id
+        dest_dir.mkdir(parents=True, exist_ok=True)
+        base = safe_filename(src.name)
+        dest = dest_dir / base
+        n = 2
+        while dest.exists():
+            p = Path(base)
+            dest = dest_dir / f"{p.stem}_{n}{p.suffix}"
+            n += 1
+        shutil.copy2(src, dest)
+        rel = dest.relative_to(self.root).as_posix()
+        att = {"id": new_id("ad_"), "name": src.name, "rel_path": rel, "kind": kind,
+               "mime": media_mime(dest), "size": dest.stat().st_size, "added_at": now_iso()}
+        self.store.update_script_design(design_id, attachments=list(d.get("attachments") or []) + [att])
+        versioned = False
+        if att["size"] <= MAX_ATTACH_VERSION_BYTES:
+            try:
+                self.versioning.snapshot(dest, f"Adjunto de diseño visual · {d.get('title') or design_id}",
+                                         project_id=d["project_id"], auto=False)
+                versioned = True
+            except Exception:
+                versioned = False
+        self.store.log_activity(d["project_id"], "design", f"Adjunto añadido al diseño · {src.name}", d.get("script_rel", ""))
+        self.export_inbox()
+        out = dict(att)
+        out["abs_path"] = str(dest)
+        out["exists"] = True
+        out["versioned"] = versioned
+        return out
+
+    def remove_design_attachment(self, design_id: str, attachment_id: str) -> bool:
+        d = self.store.get_script_design(design_id)
+        if not d:
+            return False
+        atts = list(d.get("attachments") or [])
+        target = next((a for a in atts if a.get("id") == attachment_id or a.get("rel_path") == attachment_id), None)
+        if not target:
+            return False
+        remaining = [a for a in atts if a is not target]
+        self.store.update_script_design(design_id, attachments=remaining)
+        project = self.store.get_project(d["project_id"]) or {}
+        design_dir_rel = f"{str(project.get('dir_rel', '')).strip('/')}/diseno_visual/{design_id}"
+        rel = target.get("rel_path", "")
+        if rel.startswith(design_dir_rel + "/"):
+            try:
+                (self.root / rel).unlink(missing_ok=True)
+            except OSError:
+                pass
+            folder = self.root / design_dir_rel
+            try:
+                if folder.is_dir() and not any(folder.iterdir()):
+                    folder.rmdir()
+            except OSError:
+                pass
+        self.store.log_activity(d["project_id"], "design",
+                                f"Adjunto quitado del diseño · {target.get('name', '')}", d.get("script_rel", ""))
+        self.export_inbox()
+        return True
+
     # ----------------------------------------------------------- text files
     def save_text_file(self, rel_path: str, content: str, project_id: str | None,
                        message: str, author: str = "Director") -> dict:
@@ -356,9 +604,15 @@ class SystemService:
         tmp = path.with_name(path.name + ".tmp_system")
         tmp.write_text(content, encoding="utf-8")
         os.replace(tmp, path)
+        reanchored = 0
+        try:
+            reanchored = self.reanchor_script_designs(rel_path, content)
+        except Exception:
+            reanchored = 0
         self.store.log_activity(project_id, "edit", f"Documento guardado · {Path(rel_path).name}", message)
         self.export_inbox()
-        return {"saved": True, "previous_snapshot": snap, "rel_path": rel_path}
+        return {"saved": True, "previous_snapshot": snap, "rel_path": rel_path,
+                "designs_reanchored": reanchored}
 
     # ------------------------------------------------------------- versions
     def snapshot_asset(self, rel_path: str, message: str, project_id: str | None = None,
@@ -490,6 +744,11 @@ class SystemService:
                 if a["status"] != "resuelto":
                     anns_by_proj.setdefault(pid, []).append(a)
         socials = [s for pid in projects for s in store.list_social_comments(pid) if s["status"] == "pendiente"]
+        designs_open: list[tuple[dict, dict]] = []
+        for pid, proj in projects.items():
+            for d in store.list_script_designs(pid):
+                if d["status"] == "abierto":
+                    designs_open.append((proj, d))
 
         lines.append("## 1. Comentarios abiertos ({})".format(len(comments)))
         lines.append("")
@@ -530,7 +789,42 @@ class SystemService:
                              f"\n  `{a['id']}` · estado: {a['status']}")
             lines.append("")
 
-        lines.append(f"## 3. Comentarios de redes pendientes de respuesta ({len(socials)})")
+        lines.append(f"## 3. Diseños visuales del guion abiertos ({len(designs_open)})")
+        lines.append("")
+        if not designs_open:
+            lines.append("_Sin diseños visuales abiertos._")
+            lines.append("")
+        else:
+            current_script = None
+            for proj, d in designs_open:
+                if d["script_rel"] != current_script:
+                    current_script = d["script_rel"]
+                    ep = proj.get("episode", d["project_id"])
+                    lines.append(f"### {ep} · {proj.get('title', '')} · `{d['script_rel']}`")
+                    lines.append("")
+                title = d.get("title") or "Diseño sin título"
+                ls, le = d.get("line_start"), d.get("line_end")
+                loc = f"líneas {ls}–{le}" if ls else "fragmento"
+                ok_txt = "ok" if d.get("anchor_ok") else "no localizado en el texto actual"
+                lines.append(f"- [ ] **{title}** · tipo: {d['kind']} · estado: {d['status']}")
+                lines.append(f"  - Fragmento ({loc}, offsets {d.get('start_offset', 0)}–{d.get('end_offset', 0)}): "
+                             f"«{excerpt_for_export(d.get('quote', ''))}»")
+                if d.get("description"):
+                    desc = d["description"].replace("\n", "  \n    ")
+                    lines.append(f"  - Descripción visual: {desc}")
+                atts = self._attach_abs(d.get("attachments") or [])
+                if atts:
+                    parts = []
+                    for a in atts:
+                        missing = "" if a.get("exists") else ", faltante"
+                        parts.append(f"`{a.get('rel_path', '')}` ({a.get('kind', 'archivo')}, "
+                                     f"{human_size(a.get('size', 0))}{missing})")
+                    lines.append("  - Adjuntos: " + " · ".join(parts))
+                lines.append(f"  - `{d['id']}` · {d.get('author', 'Director')} · "
+                             f"{d['created_at'][:16].replace('T', ' ')} · ancla: {ok_txt}")
+            lines.append("")
+
+        lines.append(f"## 4. Comentarios de redes pendientes de respuesta ({len(socials)})")
         lines.append("")
         if not socials:
             lines.append("_Sin comentarios pendientes._")
@@ -541,7 +835,7 @@ class SystemService:
         lines.append("")
 
         memories = store.list_memories()
-        lines.append(f"## 4. Memorias activas ({len(memories)})")
+        lines.append(f"## 5. Memorias activas ({len(memories)})")
         lines.append("")
         for m in memories:
             pin = "📌 " if m["pinned"] else ""
@@ -554,7 +848,7 @@ class SystemService:
                 if asset.get("_overrides"):
                     overrides.append((pid, asset))
         if overrides:
-            lines.append(f"## 5. Metadatos editados manualmente ({len(overrides)})")
+            lines.append(f"## 6. Metadatos editados manualmente ({len(overrides)})")
             lines.append("")
             for pid, asset in overrides:
                 keys = ", ".join(asset["_overrides"].keys())
@@ -571,6 +865,14 @@ class SystemService:
             "git_dir": str(self.fs.git_dir),
             "comentarios_abiertos": comments,
             "anotaciones_abiertas": anns_by_proj,
+            "disenos_guion_abiertos": [
+                {
+                    **d,
+                    "project_label": f"EP{proj.get('episode', d['project_id'])} · {proj.get('title', '')}".strip(),
+                    "attachments": self._attach_abs(d.get("attachments") or []),
+                }
+                for proj, d in designs_open
+            ],
             "comentarios_redes_pendientes": socials,
             "memorias": memories,
             "overrides": [{"project_id": pid, "asset_id": a["id"], "overrides": a["_overrides"]} for pid, a in overrides],

@@ -24,7 +24,7 @@ from .content_common import (
     MetaGrid, card_frame, channel_label, copy_text, detail_scroll, edit_asset_dialog,
     human_bps, open_local, open_url,
 )
-from .doc_editor import DocEditor
+from .script_editor import GuionEditor
 from .tabbar import TabBar
 from .versions import VersionHistoryDialog
 
@@ -785,6 +785,8 @@ class PaperView(QWidget):
 # GUIÓN
 # ============================================================================
 class ScriptView(QWidget):
+    """Pestaña Guión: editor con pantalla dividida (guion + diseños visuales) y comentarios."""
+
     def __init__(self, service, project: dict, parent=None):
         super().__init__(parent)
         self.service = service
@@ -792,16 +794,14 @@ class ScriptView(QWidget):
         self.project = project
         self.pid = project["id"]
         self._scripts: list[dict] = project.get("scripts") or []
-        self._editor: DocEditor | None = None
+        self._editor: GuionEditor | None = None
         self._build()
         self._select_index(0)
 
     def _build(self) -> None:
-        root = QHBoxLayout(self)
+        root = QVBoxLayout(self)
         root.setContentsMargins(0, 0, 0, 0)
-        root.setSpacing(12)
-        left = QVBoxLayout()
-        left.setSpacing(6)
+        root.setSpacing(6)
         self.top_bar = QWidget()
         self.top_bar.setFixedHeight(42)
         tbl = QHBoxLayout(self.top_bar)
@@ -810,28 +810,22 @@ class ScriptView(QWidget):
         self.tabs = TabBar([s.get("label", s.get("filename", "Guión")) for s in self._scripts])
         self.tabs.currentChanged.connect(self._select_index)
         tbl.addWidget(self.tabs, 1)
-        left.addWidget(self.top_bar)
+        root.addWidget(self.top_bar)
         self.editor_host = QWidget()
         self.editor_lay = QVBoxLayout(self.editor_host)
         self.editor_lay.setContentsMargins(0, 0, 0, 0)
         self.editor_lay.setSpacing(0)
-        left.addWidget(self.editor_host, 1)
+        root.addWidget(self.editor_host, 1)
         self.empty = EmptyState("pen", "Sin guiones en este episodio",
                                 "Cuando exista GUION_LITERARIO_ES.md, GUION_ES.md u otro GUION*.md en la carpeta del episodio, podrás leerlo y editarlo aquí.",
                                 parent=self.editor_host)
         self.editor_lay.addWidget(self.empty)
         self.empty.hide()
-        root.addLayout(left, 1)
-        self.comments = CommentsPanel(self.service, self.pid, "content", target_type="script",
-                                      target_id="section", target_label="Guión")
-        self.comments.setFixedWidth(286)
-        root.addWidget(self.comments)
 
     def _select_index(self, idx: int) -> None:
         if not self._scripts:
             self.top_bar.hide()
             self.empty.show()
-            self.comments.set_target("section", "section", "Sección completa")
             return
         if idx < 0 or idx >= len(self._scripts):
             idx = 0
@@ -842,11 +836,12 @@ class ScriptView(QWidget):
             self._editor.setParent(None)
             self._editor.deleteLater()
             self._editor = None
-        self._editor = DocEditor(self.service, self.service.root, script["rel_path"], project_id=self.pid,
-                                 missing_text=f"# {script.get('label', 'Guión')}\n\nEl archivo aún no existe. Pulsa Editar para crearlo.",
-                                 on_saved=lambda _p: None)
+        self._editor = GuionEditor(
+            self.service, self.service.root, script["rel_path"], project_id=self.pid,
+            missing_text=f"# {script.get('label', 'Guión')}\n\nEl archivo aún no existe. Pulsa Editar guion para crearlo.",
+            on_saved=lambda _p: None,
+        )
         self.editor_lay.addWidget(self._editor, 1)
-        self.comments.set_target("script", script["rel_path"], f"Guión · {script.get('label', script.get('filename', ''))}")
 
     def refresh(self, *_args) -> None:
         project = self.store.get_project(self.pid) or self.project

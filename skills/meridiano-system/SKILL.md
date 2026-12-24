@@ -1,6 +1,6 @@
 ---
 name: meridiano-system
-description: Operar MERIDIANO System desde OpenCode con la capa MCP (servidor meridiano-system): revisar la bandeja, atender comentarios y anotaciones de previsualización, responder comentarios de audiencia, guardar informes y mantener el estado en SQLite. Usar cuando el director pida revisar System, la bandeja de OpenCode, comentarios, correcciones, anotaciones, respuestas o el estado del canal.
+description: Operar MERIDIANO System desde OpenCode con la capa MCP (servidor meridiano-system): revisar la bandeja, atender comentarios, anotaciones de previsualización y diseños visuales del guion (con imágenes/video adjuntos), responder comentarios de audiencia, guardar informes y mantener el estado en SQLite. Usar cuando el director pida revisar System, la bandeja de OpenCode, comentarios, correcciones, anotaciones, diseños visuales del guion, respuestas o el estado del canal.
 ---
 
 # meridiano-system — operar el estudio desde OpenCode
@@ -13,6 +13,7 @@ comenta y los guarda en disco.
 
 - «Revisa System», «mira la bandeja», «atiende los comentarios/anotaciones pendientes».
 - Hay que corregir un clip, voz, música, fuente, guion, documento de marketing o informe.
+- Hay que implementar **diseños visuales del guion** (fragmento citado + descripción + imágenes/video adjuntos).
 - Hay que responder comentarios de YouTube/TikTok (solo se guardan; no se publican solos).
 - Hay que consultar el estado de proyectos, assets, versiones o memoria.
 
@@ -40,13 +41,13 @@ Instalación/verificación de MCP y skills: `System/scripts/install_opencode.py`
 
 1. **Contexto:** llama a `overview`. Si ya conoces el proyecto, `get_project(project_id)`.
 2. **Bandeja:** `inbox()` devuelve JSON compacto con comentarios abiertos, anotaciones
-   abiertas, comentarios de redes pendientes y contadores. Usa `inbox(format="markdown")`
-   solo si necesitas el texto completo.
+   abiertas, diseños visuales del guion abiertos (`disenos_guion`), comentarios de redes
+   pendientes y contadores. Usa `inbox(format="markdown")` solo si necesitas el texto completo.
 3. **Triage:** agrupa por proyecto y tipo. Para cada elemento:
    - localiza el objetivo (activo, guion, documento, instante de video);
    - ejecuta el cambio real en los archivos del canal respetando el Tratado del Canal;
    - versiona (ver skill `meridiano-assets-git`) o usa `write_document`;
-   - marca el estado con `resolve_comment` / `resolve_annotation` / `reply_social_comment`.
+   - marca el estado con `resolve_comment` / `resolve_annotation` / `resolve_script_design` / `reply_social_comment`.
 4. **Cierre:** vuelve a ejecutar `inbox()` y responde al director con una tabla breve:
    ID, qué se hizo, archivo/commit y qué queda pendiente o requiere su decisión.
 
@@ -60,6 +61,7 @@ Instalación/verificación de MCP y skills: `System/scripts/install_opencode.py`
 | Bandeja | `inbox(format="json"\|"markdown", include_resolved=False)`, `export_state` |
 | Comentarios | `add_comment`, `resolve_comment(id, note)`, `reopen_comment`, `delete_comment(id, confirm=True)` |
 | Anotaciones | `list_annotations`, `add_annotation`, `resolve_annotation`, `reopen_annotation`, `delete_annotation` |
+| Diseños visuales de guion | `list_script_designs`, `get_script_design`, `add_script_design`, `update_script_design`, `resolve_script_design`, `reopen_script_design`, `delete_script_design`, `attach_script_design_media` |
 | Redes | `list_social_comments`, `add_social_comment`, `reply_social_comment(id, reply_body, mark_as)` |
 | Marketing | `list_reports`, `get_report`, `save_report`, `delete_report`, `list_accounts`, `save_account`, `delete_account` |
 | Memoria | `list_memories`, `save_memory`, `delete_memory`, `get_identity`, `update_identity`, `get_mascot`, `update_mascot` |
@@ -78,6 +80,12 @@ Recursos MCP: `meridiano://inbox`, `meridiano://memoria`, `meridiano://overview`
   `read_document` y edítala con `write_document` (auto-versiona).
 - Con `target_type="doc"` es un documento de Marketing; `report` es un informe.
 - `kind`: `correccion`, `idea`, `aprobacion`, `pregunta`, `nota`.
+
+### Diseños visuales del guion (`script_designs`)
+- `inbox()` los devuelve en `disenos_guion` (y en `opencode_inbox.md` → «Diseños visuales del guion abiertos»).
+- Cada diseño trae `script_rel`, `quote` (fragmento exacto), `start_offset`/`end_offset`, `line_start`/`line_end`, `title`, `kind`, `description`, `status` y `attachments` (lista con `rel_path` relativo al canal, `abs_path`, `kind`: `imagen`/`video`, `size`, `exists`).
+- Para implementarlo: lee el fragmento con `read_document(script_rel)`, revisa la descripción y las imágenes/video adjuntos, ejecuta el cambio real en el guion/beats/animaciones/montaje **asociado a ese trozo**, versiona y luego `resolve_script_design(id, note="…")`. Si el fragmento ya no existe, `anchor_ok` será `false`: consulta con el director antes de reubicarlo.
+- Para añadir o completar diseños desde OpenCode: `add_script_design`, `update_script_design`, `attach_script_design_media`.
 
 ### Anotaciones de previsualización (`annotations`)
 - `t` es el segundo del video; `region` (si existe) es `{x, y, w, h}` normalizado 0..1
