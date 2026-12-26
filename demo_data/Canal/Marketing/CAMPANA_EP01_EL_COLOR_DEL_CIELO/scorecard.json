@@ -1,0 +1,910 @@
+{
+  "schema": "meridiano.scorecard/1",
+  "generated_at": "2026-12-26T15:31:51-03:00",
+  "project_id": "ep01",
+  "campaign": {
+    "episode": "01",
+    "project_id": "ep01",
+    "dir": "Marketing/CAMPANA_EP01_EL_COLOR_DEL_CIELO",
+    "title": "Campaña EP01 — «El color del cielo» (demo)",
+    "project_title": "El color del cielo",
+    "doc": "Marketing/CAMPANA_EP01_EL_COLOR_DEL_CIELO/CAMPANA.md",
+    "baseline_file": "Marketing/CAMPANA_EP01_EL_COLOR_DEL_CIELO/baseline_2026-12-23.json",
+    "scorecard_file": "Marketing/CAMPANA_EP01_EL_COLOR_DEL_CIELO/scorecard.json",
+    "status": "ACTIVA",
+    "start": "2026-12-23T10:00:00-03:00",
+    "end": "2026-12-30T10:00:00-03:00",
+    "window_hours": 168.0,
+    "budget": "0 USD"
+  },
+  "latest": {
+    "label": "72h",
+    "captured_at": "2026-12-26T10:00:00-03:00",
+    "hours_from_start": 72.0,
+    "window_pct": 0.4286,
+    "remaining_hours": 96.0,
+    "kind": "checkpoint"
+  },
+  "score": {
+    "value": 80.9,
+    "band": "fuerte",
+    "n_goals": 7,
+    "n_met": 2,
+    "n_on_track": 4,
+    "n_at_risk": 1,
+    "n_missed": 0,
+    "n_no_data": 0
+  },
+  "verdict": {
+    "resumen": "Lectura automática de métricas y tres acciones recomendadas: replicar el Short con mejor retención, ajustar miniatura si el CTR baja de 2 % y responder comentarios con pregunta.",
+    "veredicto": "En ritmo: retención y CTR encaminados; el tráfico externo sigue por debajo de la meta.",
+    "accion_recomendada": "mantener la miniatura B y publicar una variante del Short 1; reforzar el CTA de suscripción en el cierre.",
+    "fuente": "Informe IA · primeras 24 h",
+    "fuente_md": "",
+    "fuente_id": "rp_e7921c5d1413",
+    "manual": false
+  },
+  "kpis": {
+    "vistas_video": 84.0,
+    "impresiones": 1050.0,
+    "ctr_pct": 3.8,
+    "retencion_pct": 27.0,
+    "duracion_media": "12:45 (27%)",
+    "suscriptores": 54.0,
+    "suscriptores_delta": 12.0,
+    "shorts_vistas": 880.0,
+    "shorts_likes": 34.0,
+    "tiktok_seguidores": 238.0,
+    "tiktok_delta": 28.0,
+    "tiktok_vistas": 1500.0,
+    "tiktok_likes": 57.0,
+    "external_pct": 7.0,
+    "external_from": "72h",
+    "reddit": {
+      "posts": 2,
+      "puntos": 10.0,
+      "comentarios": 5.0
+    },
+    "quora": {
+      "respuestas": 2.0
+    },
+    "spotify": {
+      "escuchas": 12.0,
+      "seguidores": 3.0
+    }
+  },
+  "goals": [
+    {
+      "id": "vistas_video",
+      "label": "Vistas del video largo",
+      "kind": "cumulative",
+      "unit": "vistas",
+      "metric_path": "video.vistas",
+      "baseline": 18.0,
+      "baseline_first": 18.0,
+      "current": 84.0,
+      "current_raw": 84.0,
+      "target": 150.0,
+      "target_raw": 150.0,
+      "progress": 0.56,
+      "progress_raw": 0.56,
+      "projected": 184.0,
+      "status": "en_ritmo",
+      "weight": 1.0,
+      "benchmark": {
+        "value": 180,
+        "text": "Ref. 180 vistas · 1.er mes",
+        "source": "vidIQ 2026"
+      },
+      "trend": [
+        {
+          "label": "Base",
+          "captured_at": "2026-12-23T10:00:00-03:00",
+          "hours": 0.0,
+          "value": 18.0
+        },
+        {
+          "label": "24h",
+          "captured_at": "2026-12-24T10:00:00-03:00",
+          "hours": 24.0,
+          "value": 34.0
+        },
+        {
+          "label": "72h",
+          "captured_at": "2026-12-26T10:00:00-03:00",
+          "hours": 72.0,
+          "value": 84.0
+        }
+      ],
+      "manual": false
+    },
+    {
+      "id": "ctr",
+      "label": "CTR (tasa de clics)",
+      "kind": "rate",
+      "unit": "%",
+      "metric_path": "video.ctr_pct",
+      "baseline": 2.5,
+      "baseline_first": 2.5,
+      "current": 3.8,
+      "current_raw": 3.8,
+      "target": 3.5,
+      "target_raw": 3.5,
+      "progress": 1.0,
+      "progress_raw": 1.0857,
+      "projected": 3.8,
+      "status": "cumplida",
+      "weight": 1.0,
+      "benchmark": {
+        "range": [
+          3.0,
+          5.0
+        ],
+        "text": "Ref. 3–5 % CTR documental",
+        "source": "Vaatik 2026"
+      },
+      "trend": [
+        {
+          "label": "Base",
+          "captured_at": "2026-12-23T10:00:00-03:00",
+          "hours": 0.0,
+          "value": 2.5
+        },
+        {
+          "label": "24h",
+          "captured_at": "2026-12-24T10:00:00-03:00",
+          "hours": 24.0,
+          "value": 3.2
+        },
+        {
+          "label": "72h",
+          "captured_at": "2026-12-26T10:00:00-03:00",
+          "hours": 72.0,
+          "value": 3.8
+        }
+      ],
+      "manual": false
+    },
+    {
+      "id": "retencion",
+      "label": "Retención media",
+      "kind": "rate",
+      "unit": "%",
+      "metric_path": "video.retencion_pct",
+      "baseline": 21.0,
+      "baseline_first": 21.0,
+      "current": 27.0,
+      "current_raw": 27.0,
+      "target": 15.0,
+      "target_raw": 15.0,
+      "progress": 1.0,
+      "progress_raw": 1.8,
+      "projected": 27.0,
+      "status": "cumplida",
+      "weight": 1.0,
+      "benchmark": {
+        "value": 15,
+        "text": "Meta interna ≥15 %",
+        "source": "Estrategia"
+      },
+      "trend": [
+        {
+          "label": "Base",
+          "captured_at": "2026-12-23T10:00:00-03:00",
+          "hours": 0.0,
+          "value": 21.0
+        },
+        {
+          "label": "24h",
+          "captured_at": "2026-12-24T10:00:00-03:00",
+          "hours": 24.0,
+          "value": 24.0
+        },
+        {
+          "label": "72h",
+          "captured_at": "2026-12-26T10:00:00-03:00",
+          "hours": 72.0,
+          "value": 27.0
+        }
+      ],
+      "manual": false
+    },
+    {
+      "id": "suscriptores",
+      "label": "Suscriptores nuevos",
+      "kind": "delta",
+      "unit": "suscriptores",
+      "metric_path": "channel.suscriptores",
+      "baseline": 42.0,
+      "baseline_first": 42.0,
+      "current": 12.0,
+      "current_raw": 54.0,
+      "target": 17.0,
+      "target_raw": 59.0,
+      "progress": 0.7059,
+      "progress_raw": 0.7059,
+      "projected": 26.0,
+      "status": "en_ritmo",
+      "weight": 1.0,
+      "benchmark": {
+        "range": [
+          10,
+          100
+        ],
+        "text": "Ref. 10–100 subs/mes",
+        "source": "ContentStudio"
+      },
+      "trend": [
+        {
+          "label": "Base",
+          "captured_at": "2026-12-23T10:00:00-03:00",
+          "hours": 0.0,
+          "value": 42.0
+        },
+        {
+          "label": "24h",
+          "captured_at": "2026-12-24T10:00:00-03:00",
+          "hours": 24.0,
+          "value": 47.0
+        },
+        {
+          "label": "72h",
+          "captured_at": "2026-12-26T10:00:00-03:00",
+          "hours": 72.0,
+          "value": 54.0
+        }
+      ],
+      "manual": false
+    },
+    {
+      "id": "shorts_vistas",
+      "label": "Vistas en Shorts (acum.)",
+      "kind": "cumulative",
+      "unit": "vistas",
+      "metric_path": "shorts.vistas",
+      "baseline": 640.0,
+      "baseline_first": 640.0,
+      "current": 880.0,
+      "current_raw": 880.0,
+      "target": 1500.0,
+      "target_raw": 1500.0,
+      "progress": 0.5867,
+      "progress_raw": 0.5867,
+      "projected": 1740.0,
+      "status": "en_ritmo",
+      "weight": 1.0,
+      "benchmark": {
+        "value": 1362,
+        "text": "Ref. 1.362 · 1.er Short",
+        "source": "vidIQ 2026"
+      },
+      "trend": [
+        {
+          "label": "Base",
+          "captured_at": "2026-12-23T10:00:00-03:00",
+          "hours": 0.0,
+          "value": 640.0
+        },
+        {
+          "label": "24h",
+          "captured_at": "2026-12-24T10:00:00-03:00",
+          "hours": 24.0,
+          "value": 450.0
+        },
+        {
+          "label": "72h",
+          "captured_at": "2026-12-26T10:00:00-03:00",
+          "hours": 72.0,
+          "value": 880.0
+        }
+      ],
+      "manual": false
+    },
+    {
+      "id": "tiktok_seguidores",
+      "label": "Seguidores nuevos TikTok",
+      "kind": "delta",
+      "unit": "seguidores",
+      "metric_path": "tiktok.seguidores",
+      "baseline": 210.0,
+      "baseline_first": 210.0,
+      "current": 28.0,
+      "current_raw": 238.0,
+      "target": 30.0,
+      "target_raw": 240.0,
+      "progress": 0.9333,
+      "progress_raw": 0.9333,
+      "projected": 48.0,
+      "status": "en_ritmo",
+      "weight": 1.0,
+      "benchmark": null,
+      "trend": [
+        {
+          "label": "Base",
+          "captured_at": "2026-12-23T10:00:00-03:00",
+          "hours": 0.0,
+          "value": 210.0
+        },
+        {
+          "label": "24h",
+          "captured_at": "2026-12-24T10:00:00-03:00",
+          "hours": 24.0,
+          "value": 228.0
+        },
+        {
+          "label": "72h",
+          "captured_at": "2026-12-26T10:00:00-03:00",
+          "hours": 72.0,
+          "value": 238.0
+        }
+      ],
+      "manual": false
+    },
+    {
+      "id": "trafico_externo",
+      "label": "Tráfico externo",
+      "kind": "rate",
+      "unit": "%",
+      "metric_path": "video.external_pct",
+      "baseline": 1.0,
+      "baseline_first": 1.0,
+      "current": 7.0,
+      "current_raw": 7.0,
+      "target": 8.0,
+      "target_raw": 8.0,
+      "progress": 0.875,
+      "progress_raw": 0.875,
+      "projected": 7.0,
+      "status": "en_riesgo",
+      "weight": 1.0,
+      "benchmark": null,
+      "trend": [
+        {
+          "label": "Base",
+          "captured_at": "2026-12-23T10:00:00-03:00",
+          "hours": 0.0,
+          "value": 1.0
+        },
+        {
+          "label": "24h",
+          "captured_at": "2026-12-24T10:00:00-03:00",
+          "hours": 24.0,
+          "value": 4.2
+        },
+        {
+          "label": "72h",
+          "captured_at": "2026-12-26T10:00:00-03:00",
+          "hours": 72.0,
+          "value": 7.0
+        }
+      ],
+      "manual": false
+    }
+  ],
+  "snapshots": [
+    {
+      "label": "Base",
+      "kind": "base",
+      "captured_at": "2026-12-23T10:00:00-03:00",
+      "source_file": "Marketing/CAMPANA_EP01_EL_COLOR_DEL_CIELO/baseline_2026-12-23.json",
+      "channel": {
+        "suscriptores": 42.0,
+        "vistas_7d": null,
+        "horas_7d": null
+      },
+      "video": {
+        "id": "demo-ep01",
+        "vistas": 18.0,
+        "horas": 2.1,
+        "impresiones": 320.0,
+        "ctr_pct": 2.5,
+        "retencion_pct": 21.0,
+        "duracion_media": "12:05 (21%)",
+        "likes": null,
+        "suscriptores_ganados": null,
+        "external_pct": 1.0,
+        "fuentes": {
+          "Sugeridos": 44.0,
+          "Exploración": 30.0,
+          "Búsqueda": 16.0,
+          "Otros": 10.0
+        }
+      },
+      "shorts": [
+        {
+          "id": "demoS1aaaaa",
+          "display_id": "demoS1aaaaa",
+          "titulo": "¿Por qué el cielo es azul? | MERIDIANO EP01 #Shorts",
+          "vistas": 260.0,
+          "likes": 9.0,
+          "retencion_pct": 68.0,
+          "suscriptores": 0.0,
+          "titulo_corto": "¿Por qué el cielo es azul?"
+        },
+        {
+          "id": "demoS2aaaaa",
+          "display_id": "demoS2aaaaa",
+          "titulo": "El azul que se escapa al atardecer | MERIDIANO EP01 #Shorts",
+          "vistas": 140.0,
+          "likes": 4.0,
+          "retencion_pct": 52.0,
+          "suscriptores": 0.0,
+          "titulo_corto": "El azul que se escapa al atardecer"
+        },
+        {
+          "id": "demoS3aaaaa",
+          "display_id": "demoS3aaaaa",
+          "titulo": "¿De qué está hecha la luz del sol? | MERIDIANO EP01 #Shorts",
+          "vistas": 240.0,
+          "likes": 8.0,
+          "retencion_pct": 71.0,
+          "suscriptores": 0.0,
+          "titulo_corto": "¿De qué está hecha la luz del sol?"
+        }
+      ],
+      "shorts_total_vistas": 640.0,
+      "shorts_total_likes": 21.0,
+      "shorts_total_suscriptores": null,
+      "tiktok": {
+        "seguidores": 210.0,
+        "vistas": 480.0,
+        "likes": 64.0,
+        "n_videos": 3,
+        "videos": [
+          {
+            "id": "demo-tk-1",
+            "url": "",
+            "titulo": "¿Por qué el cielo es azul?",
+            "short": "",
+            "vistas": 220.0,
+            "likes": 31.0
+          },
+          {
+            "id": "demo-tk-2",
+            "url": "",
+            "titulo": "El azul que se escapa al atardecer",
+            "short": "",
+            "vistas": 120.0,
+            "likes": 14.0
+          },
+          {
+            "id": "demo-tk-3",
+            "url": "",
+            "titulo": "¿De qué está hecha la luz del sol?",
+            "short": "",
+            "vistas": 140.0,
+            "likes": 19.0
+          }
+        ]
+      },
+      "reddit": {
+        "posts": 0,
+        "puntos": null,
+        "comentarios": null
+      },
+      "quora": {
+        "respuestas": null
+      },
+      "spotify": {
+        "escuchas": null,
+        "seguidores": null
+      },
+      "campaign_start": "",
+      "note": "Datos sintéticos de demostración.",
+      "hours_from_start": 0.0,
+      "window_pct": 0.0
+    },
+    {
+      "label": "24h",
+      "kind": "checkpoint",
+      "captured_at": "2026-12-24T10:00:00-03:00",
+      "source_file": "Marketing/CAMPANA_EP01_EL_COLOR_DEL_CIELO/resultados/checkpoint_24h.json",
+      "channel": {
+        "suscriptores": 47.0,
+        "vistas_7d": null,
+        "horas_7d": null
+      },
+      "video": {
+        "id": "demo-ep01",
+        "vistas": 34.0,
+        "horas": 6.1,
+        "impresiones": 620.0,
+        "ctr_pct": 3.2,
+        "retencion_pct": 24.0,
+        "duracion_media": "11:20 (24%)",
+        "likes": null,
+        "suscriptores_ganados": null,
+        "external_pct": 4.2,
+        "fuentes": {
+          "Sugeridos": 42.0,
+          "Exploración": 36.0,
+          "Búsqueda": 14.0,
+          "Sitios externos": 4.2,
+          "Otros": 4.0
+        }
+      },
+      "shorts": [
+        {
+          "id": "demoS1aaaaa",
+          "display_id": "demoS1aaaaa",
+          "titulo": "¿Por qué el cielo es azul? | MERIDIANO EP01 #Shorts",
+          "vistas": 190.0,
+          "likes": 12.0,
+          "retencion_pct": 72.0,
+          "suscriptores": 1.0,
+          "titulo_corto": "¿Por qué el cielo es azul?"
+        },
+        {
+          "id": "demoS2aaaaa",
+          "display_id": "demoS2aaaaa",
+          "titulo": "El azul que se escapa al atardecer | MERIDIANO EP01 #Shorts",
+          "vistas": 85.0,
+          "likes": 1.0,
+          "retencion_pct": 48.0,
+          "suscriptores": 0.0,
+          "titulo_corto": "El azul que se escapa al atardecer"
+        },
+        {
+          "id": "demoS3aaaaa",
+          "display_id": "demoS3aaaaa",
+          "titulo": "¿De qué está hecha la luz del sol? | MERIDIANO EP01 #Shorts",
+          "vistas": 175.0,
+          "likes": 5.0,
+          "retencion_pct": 70.0,
+          "suscriptores": 1.0,
+          "titulo_corto": "¿De qué está hecha la luz del sol?"
+        }
+      ],
+      "shorts_total_vistas": 450.0,
+      "shorts_total_likes": 18.0,
+      "shorts_total_suscriptores": 2.0,
+      "tiktok": {
+        "seguidores": 228.0,
+        "vistas": 820.0,
+        "likes": 29.0,
+        "n_videos": 3,
+        "videos": [
+          {
+            "id": "demo-tk-1",
+            "url": "",
+            "titulo": "¿Por qué el cielo es azul?",
+            "short": "",
+            "vistas": 420.0,
+            "likes": 18.0
+          },
+          {
+            "id": "demo-tk-2",
+            "url": "",
+            "titulo": "El azul que se escapa al atardecer",
+            "short": "",
+            "vistas": 200.0,
+            "likes": 6.0
+          },
+          {
+            "id": "demo-tk-3",
+            "url": "",
+            "titulo": "¿De qué está hecha la luz del sol?",
+            "short": "",
+            "vistas": 200.0,
+            "likes": 5.0
+          }
+        ]
+      },
+      "reddit": {
+        "posts": 1,
+        "puntos": 3.0,
+        "comentarios": 1.0
+      },
+      "quora": {
+        "respuestas": null
+      },
+      "spotify": {
+        "escuchas": null,
+        "seguidores": null
+      },
+      "campaign_start": "",
+      "note": "",
+      "hours_from_start": 24.0,
+      "window_pct": 0.1429
+    },
+    {
+      "label": "72h",
+      "kind": "checkpoint",
+      "captured_at": "2026-12-26T10:00:00-03:00",
+      "source_file": "Marketing/CAMPANA_EP01_EL_COLOR_DEL_CIELO/resultados/checkpoint_72h.json",
+      "channel": {
+        "suscriptores": 54.0,
+        "vistas_7d": 610.0,
+        "horas_7d": 21.4
+      },
+      "video": {
+        "id": "demo-ep01",
+        "vistas": 84.0,
+        "horas": 15.8,
+        "impresiones": 1050.0,
+        "ctr_pct": 3.8,
+        "retencion_pct": 27.0,
+        "duracion_media": "12:45 (27%)",
+        "likes": null,
+        "suscriptores_ganados": null,
+        "external_pct": 7.0,
+        "fuentes": {
+          "Sugeridos": 45.0,
+          "Exploración": 33.0,
+          "Búsqueda": 12.0,
+          "Sitios externos": 7.0,
+          "Otros": 3.0
+        }
+      },
+      "shorts": [
+        {
+          "id": "demoS1aaaaa",
+          "display_id": "demoS1aaaaa",
+          "titulo": "¿Por qué el cielo es azul? | MERIDIANO EP01 #Shorts",
+          "vistas": 360.0,
+          "likes": 22.0,
+          "retencion_pct": 74.0,
+          "suscriptores": 2.0,
+          "titulo_corto": "¿Por qué el cielo es azul?"
+        },
+        {
+          "id": "demoS2aaaaa",
+          "display_id": "demoS2aaaaa",
+          "titulo": "El azul que se escapa al atardecer | MERIDIANO EP01 #Shorts",
+          "vistas": 170.0,
+          "likes": 3.0,
+          "retencion_pct": 49.0,
+          "suscriptores": 0.0,
+          "titulo_corto": "El azul que se escapa al atardecer"
+        },
+        {
+          "id": "demoS3aaaaa",
+          "display_id": "demoS3aaaaa",
+          "titulo": "¿De qué está hecha la luz del sol? | MERIDIANO EP01 #Shorts",
+          "vistas": 350.0,
+          "likes": 9.0,
+          "retencion_pct": 71.0,
+          "suscriptores": 1.0,
+          "titulo_corto": "¿De qué está hecha la luz del sol?"
+        }
+      ],
+      "shorts_total_vistas": 880.0,
+      "shorts_total_likes": 34.0,
+      "shorts_total_suscriptores": 3.0,
+      "tiktok": {
+        "seguidores": 238.0,
+        "vistas": 1500.0,
+        "likes": 57.0,
+        "n_videos": 3,
+        "videos": [
+          {
+            "id": "demo-tk-1",
+            "url": "",
+            "titulo": "¿Por qué el cielo es azul?",
+            "short": "",
+            "vistas": 720.0,
+            "likes": 30.0
+          },
+          {
+            "id": "demo-tk-2",
+            "url": "",
+            "titulo": "El azul que se escapa al atardecer",
+            "short": "",
+            "vistas": 310.0,
+            "likes": 9.0
+          },
+          {
+            "id": "demo-tk-3",
+            "url": "",
+            "titulo": "¿De qué está hecha la luz del sol?",
+            "short": "",
+            "vistas": 470.0,
+            "likes": 18.0
+          }
+        ]
+      },
+      "reddit": {
+        "posts": 2,
+        "puntos": 10.0,
+        "comentarios": 5.0
+      },
+      "quora": {
+        "respuestas": 2.0
+      },
+      "spotify": {
+        "escuchas": 12.0,
+        "seguidores": 3.0
+      },
+      "campaign_start": "",
+      "note": "",
+      "hours_from_start": 72.0,
+      "window_pct": 0.4286
+    }
+  ],
+  "pieces": {
+    "shorts": [
+      {
+        "id": "demoS1aaaaa",
+        "display_id": "demoS1aaaaa",
+        "titulo": "¿Por qué el cielo es azul? | MERIDIANO EP01 #Shorts",
+        "vistas": 360.0,
+        "likes": 22.0,
+        "retencion_pct": 74.0,
+        "suscriptores": 2.0,
+        "titulo_corto": "¿Por qué el cielo es azul?"
+      },
+      {
+        "id": "demoS2aaaaa",
+        "display_id": "demoS2aaaaa",
+        "titulo": "El azul que se escapa al atardecer | MERIDIANO EP01 #Shorts",
+        "vistas": 170.0,
+        "likes": 3.0,
+        "retencion_pct": 49.0,
+        "suscriptores": 0.0,
+        "titulo_corto": "El azul que se escapa al atardecer"
+      },
+      {
+        "id": "demoS3aaaaa",
+        "display_id": "demoS3aaaaa",
+        "titulo": "¿De qué está hecha la luz del sol? | MERIDIANO EP01 #Shorts",
+        "vistas": 350.0,
+        "likes": 9.0,
+        "retencion_pct": 71.0,
+        "suscriptores": 1.0,
+        "titulo_corto": "¿De qué está hecha la luz del sol?"
+      }
+    ],
+    "tiktok": [
+      {
+        "id": "demo-tk-1",
+        "url": "",
+        "titulo": "¿Por qué el cielo es azul?",
+        "short": "",
+        "vistas": 720.0,
+        "likes": 30.0,
+        "titulo_corto": "¿Por qué el cielo es azul?"
+      },
+      {
+        "id": "demo-tk-2",
+        "url": "",
+        "titulo": "El azul que se escapa al atardecer",
+        "short": "",
+        "vistas": 310.0,
+        "likes": 9.0,
+        "titulo_corto": "El azul que se escapa al atardecer"
+      },
+      {
+        "id": "demo-tk-3",
+        "url": "",
+        "titulo": "¿De qué está hecha la luz del sol?",
+        "short": "",
+        "vistas": 470.0,
+        "likes": 18.0,
+        "titulo_corto": "¿De qué está hecha la luz del sol?"
+      }
+    ],
+    "best_short": "demoS1aaaaa",
+    "worst_short": "demoS2aaaaa"
+  },
+  "traffic": {
+    "sources": [
+      {
+        "label": "Sugeridos",
+        "pct": 45.0
+      },
+      {
+        "label": "Exploración",
+        "pct": 33.0
+      },
+      {
+        "label": "Búsqueda",
+        "pct": 12.0
+      },
+      {
+        "label": "Sitios externos",
+        "pct": 7.0
+      },
+      {
+        "label": "Otros",
+        "pct": 3.0
+      }
+    ],
+    "external_pct": 7.0,
+    "target_external_pct": 8.0
+  },
+  "alerts": [
+    {
+      "severity": "media",
+      "id": "shorts_retencion_baja",
+      "text": "Shorts con retención baja: El azul que se escapa al ata (49 %). Rehacer el gancho inicial y duplicar el formato del mejor Short."
+    },
+    {
+      "severity": "media",
+      "id": "externo_bajo",
+      "text": "Tráfico externo 7.0 % vs meta 8 %: activa difusión en comunidades que aceptan el episodio (Reddit/Quora) y mide el tráfico externo al cierre."
+    },
+    {
+      "severity": "ok",
+      "id": "mejor_short",
+      "text": "Mejor Short: ¿Por qué el cielo es azul? · 360 vistas · retención 74 %. Reforzar su formato en la próxima tanda."
+    }
+  ],
+  "benchmarks": {
+    "vistas_video": {
+      "value": 180,
+      "text": "Ref. 180 vistas · 1.er mes",
+      "source": "vidIQ 2026"
+    },
+    "shorts_vistas": {
+      "value": 1362,
+      "text": "Ref. 1.362 · 1.er Short",
+      "source": "vidIQ 2026"
+    },
+    "ctr": {
+      "range": [
+        3.0,
+        5.0
+      ],
+      "text": "Ref. 3–5 % CTR documental",
+      "source": "Vaatik 2026"
+    },
+    "retencion": {
+      "value": 15,
+      "text": "Meta interna ≥15 %",
+      "source": "Estrategia"
+    },
+    "shorts_retencion": {
+      "range": [
+        65.0,
+        75.0
+      ],
+      "text": "Ref. 65–75 % retención",
+      "source": "Industria"
+    },
+    "suscriptores": {
+      "range": [
+        10,
+        100
+      ],
+      "text": "Ref. 10–100 subs/mes",
+      "source": "ContentStudio"
+    }
+  },
+  "manual": {},
+  "informes": [
+    {
+      "id": "rp_e7921c5d1413",
+      "title": "Informe IA · primeras 24 h",
+      "kind": "informe_ia",
+      "report_date": "2026-12-24",
+      "summary": "Lectura automática de métricas y tres acciones recomendadas: replicar el Short con mejor retención, ajustar miniatura si el CTR baja de 2 % y responder comentarios con pregunta.",
+      "rel_path": "",
+      "source": "sqlite"
+    },
+    {
+      "id": "rp_a10a7157efda",
+      "title": "Línea base de campaña EP01",
+      "kind": "evaluacion",
+      "report_date": "2026-12-23",
+      "summary": "Punto de partida antes de ejecutar la campaña de costo 0: 29 suscriptores, 7 vistas y CTR 6,7 % con muestra mínima (15 impresiones).",
+      "rel_path": "",
+      "source": "sqlite"
+    },
+    {
+      "id": "rp_7eaa428c6188",
+      "title": "Evaluación de estrategia de difusión",
+      "kind": "analisis",
+      "report_date": "2026-12-22",
+      "summary": "Las comunidades con reglas claras de autopromoción aceptan el documental si se aporta contexto; las que prohíben enlaces propios se descartan.",
+      "rel_path": "",
+      "source": "sqlite"
+    }
+  ],
+  "source_files": [
+    "Marketing/CAMPANA_EP01_EL_COLOR_DEL_CIELO/CAMPANA.md",
+    "Marketing/CAMPANA_EP01_EL_COLOR_DEL_CIELO/baseline_2026-12-23.json",
+    "Marketing/CAMPANA_EP01_EL_COLOR_DEL_CIELO/resultados/checkpoint_24h.json",
+    "Marketing/CAMPANA_EP01_EL_COLOR_DEL_CIELO/resultados/checkpoint_72h.json"
+  ],
+  "limits": "Resumen automático de los archivos de la campaña; el detalle narrativo está en los informes Markdown."
+}

@@ -57,6 +57,7 @@ System/
 │   ├── media.py               # AudioPlayer, VideoPlayer, VideoSurface, waveform
 │   ├── comments_panel.py      # panel de comentarios reutilizable
 │   ├── script_designs.py      # anclaje de citas y helpers de diseños visuales
+│   ├── marketing_scorecard.py # scorecard de campaña (extracción, score, alertas, JSON)
 │   ├── dialogs.py             # diálogos modales del tema
 │   ├── widgets.py / theme.py  # sistema visual
 │   ├── icons.py               # iconos SVG propios
@@ -69,7 +70,8 @@ System/
 │       ├── memory.py          # nivel superior Memoria
 │       ├── project.py         # shell de proyecto con sidebar
 │       ├── content*.py        # sección Contenido y sus 5 pestañas
-│       ├── marketing.py       # sección Marketing (4 pestañas)
+│       ├── marketing.py       # sección Marketing (5 pestañas)
+│       ├── scorecard.py       # Scorecard de campaña (widgets QPainter, edición)
 │       ├── preview.py         # previsualización + anotaciones
 │       ├── responses.py       # comentarios y respuestas
 │       ├── doc_editor.py      # visor/editor Markdown con historial Git
@@ -147,6 +149,7 @@ Archivo: `data/system.sqlite3` (o `data_demo/system.sqlite3`), `journal_mode=WAL
 | `comments` | comentarios por proyecto/sección/elemento (`section`, `target_type`, `target_id`, `target_label`, `kind`, `author`, `body`, `status`) |
 | `annotations` | anotaciones de previsualización (`t`, `end_t`, `kind`, `body`, `region_json`, `status`) |
 | `script_designs` | diseños visuales anclados al guion (`project_id`, `script_rel`, `quote`, `start_offset`, `end_offset`, `line_start`, `line_end`, `title`, `kind`, `description`, `attachments_json`, `status`, `anchor_ok`, `author`) |
+| `scorecards` | caché/índice del scorecard por proyecto (`project_id`, `rel_path`, `data_json`, `updated_at`); la fuente de verdad es `Marketing/CAMPANA_EPxx_.../scorecard.json` |
 | `social_comments` | comentarios de audiencia (`platform`, `author`, `body`, `kind`, `target_label`, `status`, `reply_body`, `replied_at`) |
 | `accounts` | cuentas conectadas del canal |
 | `reports` | evaluaciones e informes IA (`title`, `kind`, `report_date`, `summary`, `body`) |
@@ -189,6 +192,14 @@ crea una sola vez; `journal_mode=WAL` se configura en la inicialización.
   un diseño por fragmento seleccionado; `SystemService.attach_design_media` copia la
   imagen o el video a `Documentales/<ep>/diseno_visual/<id>/` (versionado si ≤150 MB) y
   `export_inbox` publica los diseños abiertos en la bandeja (MD+JSON) para OpenCode.
+- **Scorecard de campaña (`marketing_scorecard.py`):** `SystemService.get_scorecard`,
+  `rebuild_scorecard` y `save_scorecard_manual` extraen las metas de `CAMPANA.md`,
+  normalizan `baseline_*.json` y `resultados/*.json` (esquemas heterogéneos entre
+  episodios), cruzan los informes Markdown filtrando por episodio y generan
+  `Marketing/CAMPANA_EPxx_.../scorecard.json` (esquema `meridiano.scorecard/1`),
+  versionándolo en Git local y cacheándolo en `scorecards`. Los overrides manuales viven
+  dentro del propio JSON (`manual`) y sobreviven a regenerar. Detalle:
+  `docs/MARKETING_SCORECARD.md`.
 
 ### 6.3. Flujo de restauración reversible
 
@@ -251,12 +262,14 @@ La CLI (`scripts/asset_cli.py`) permite a OpenCode o al director operar sin inte
 - `mcp_server.py` → `system_app.mcp_layer:main` inicia un servidor **FastMCP** por stdio
   (sin puertos ni red). `CanalContext` carga SQLite/Git de forma perezosa en la primera
   herramienta; si la base está vacía, indexa el canal una vez.
-- 43 herramientas agrupadas en: contexto (`overview`, `list_projects`, `get_project`,
+- 55 herramientas agrupadas en: contexto (`overview`, `list_projects`, `get_project`,
   `list_assets`, `get_asset`, `search`), documentos/bandeja (`read_document`,
-  `write_document`, `inbox`, `export_state`), comentarios, anotaciones, redes, marketing,
-  memoria/identidad/mascota, y Git local/edición manual (`snapshot_asset`, `list_versions`,
-  `versioned_assets`, `restore_version`, `update_asset_metadata`, `update_project`,
-  `attach_pdf`). Recursos: `meridiano://inbox`, `meridiano://memoria`, `meridiano://overview`.
+  `write_document`, `inbox`, `export_state`), comentarios, anotaciones, diseños visuales
+  de guion, redes, marketing y scorecard (`list_campaigns`, `get_scorecard`,
+  `rebuild_scorecard`, `save_scorecard`, informes y cuentas), memoria/identidad/mascota, y
+  Git local/edición manual (`snapshot_asset`, `list_versions`, `versioned_assets`,
+  `restore_version`, `update_asset_metadata`, `update_project`, `attach_pdf`). Recursos:
+  `meridiano://inbox`, `meridiano://memoria`, `meridiano://overview`.
 - Las herramientas escriben a través de `SystemService`, por lo que cada cambio actualiza
   SQLite y regenera la bandeja de OpenCode. Las rutas se validan dentro de la raíz del canal;
   `write_document` solo admite extensiones de texto; `delete_*` exige `confirm=True`.
@@ -267,14 +280,18 @@ La CLI (`scripts/asset_cli.py`) permite a OpenCode o al director operar sin inte
 
 ## 9. Pruebas y calidad
 
-- `pytest` (29 pruebas): `tests/test_store.py` (CRUD y overrides), `tests/test_versions.py`
+- `pytest` (44 pruebas): `tests/test_store.py` (CRUD y overrides), `tests/test_versions.py`
   (snapshot, restauración reversible, backup de cambios sin versionar, guardado con
   auto-versionado, PDF adjunto, rutas fuera del canal), `tests/test_ingest.py` (parsers de
   sidecars, tablas FUENTES heterogéneas, niveles, helpers y matching de carpetas de
-  campaña), `tests/test_mcp.py` (flujo MCP completo por stdio) y `tests/test_skills_install.py`
-  (frontmatter de skills e instalador idempotente) y `tests/test_start_system.py` (skill de
-  arranque y `--dry-run` del lanzador) y `tests/test_native.py` (binding C vs Python, RMS,
-  caché de formas de onda y `apply_sync` en `test_store.py`).
+  campaña), `tests/test_mcp.py` (flujo MCP completo por stdio, incluido el scorecard),
+  `tests/test_skills_install.py` (frontmatter de skills e instalador idempotente),
+  `tests/test_start_system.py` (skill de arranque y `--dry-run` del lanzador),
+  `tests/test_native.py` (binding C vs Python, RMS, caché de formas de onda y `apply_sync`
+  en `test_store.py`), `tests/test_script_designs.py` (diseños visuales, adjuntos, bandeja
+  y editor offscreen), `tests/test_scorecard.py` (metas, snapshots heterogéneos, score,
+  alertas, edición manual, Git y bandeja) y `tests/test_ui_scorecard.py` (pestaña
+  Scorecard, widgets y edición en offscreen).
 - `scripts/capture_screenshots.py` reproduce las capturas de `docs/capturas/` en modo real
   o demo.
 - `scripts/asset_cli.py` permite verificar el versionado desde terminal.

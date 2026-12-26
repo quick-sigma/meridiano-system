@@ -132,7 +132,7 @@ cd System
 .venv/bin/python scripts/build_native.py --force
 .venv/bin/python scripts/benchmark_system.py            # resumen
 .venv/bin/python scripts/benchmark_system.py --json     # datos completos
-.venv/bin/python -m pytest -q                          # 29 pruebas
+.venv/bin/python -m pytest -q                          # 44 pruebas
 ```
 
 El benchmark no toca `data/` real: usa el canal demo y directorios temporales en `/tmp`.

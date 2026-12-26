@@ -106,6 +106,12 @@ CREATE TABLE IF NOT EXISTS reports (
     created_at TEXT NOT NULL,
     updated_at TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS scorecards (
+    project_id TEXT PRIMARY KEY,
+    rel_path TEXT NOT NULL,
+    data_json TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+);
 CREATE TABLE IF NOT EXISTS memories (
     id TEXT PRIMARY KEY,
     title TEXT NOT NULL,
@@ -707,6 +713,42 @@ class Store:
         with self.connect() as con:
             con.execute("DELETE FROM reports WHERE id=?", (rid,))
 
+    # ------------------------------------------------------------- scorecards
+    def save_scorecard(self, project_id: str, rel_path: str, data: dict) -> None:
+        with self.connect() as con:
+            con.execute(
+                """INSERT INTO scorecards(project_id, rel_path, data_json, updated_at)
+                   VALUES(?,?,?,?)
+                   ON CONFLICT(project_id) DO UPDATE SET rel_path=excluded.rel_path,
+                     data_json=excluded.data_json, updated_at=excluded.updated_at""",
+                (project_id, rel_path, json.dumps(data, ensure_ascii=False), now_iso()),
+            )
+
+    def get_scorecard(self, project_id: str) -> dict | None:
+        with self.connect() as con:
+            row = con.execute("SELECT * FROM scorecards WHERE project_id=?", (project_id,)).fetchone()
+        if not row:
+            return None
+        data = _loads(row["data_json"], {})
+        return {"project_id": row["project_id"], "rel_path": row["rel_path"],
+                "updated_at": row["updated_at"], "data": data}
+
+    def list_scorecards(self) -> list[dict]:
+        with self.connect() as con:
+            rows = con.execute("SELECT project_id, rel_path, data_json, updated_at FROM scorecards ORDER BY project_id").fetchall()
+        out = []
+        for r in rows:
+            data = _loads(r["data_json"], {})
+            sc = data.get("score") if isinstance(data, dict) else {}
+            out.append({"project_id": r["project_id"], "rel_path": r["rel_path"],
+                        "updated_at": r["updated_at"], "score": (sc or {}).get("value"),
+                        "band": (sc or {}).get("band"), "episode": (data.get("campaign") or {}).get("episode") if isinstance(data, dict) else None})
+        return out
+
+    def delete_scorecard(self, project_id: str) -> None:
+        with self.connect() as con:
+            con.execute("DELETE FROM scorecards WHERE project_id=?", (project_id,))
+
     # --------------------------------------------------------------- memories
     def list_memories(self) -> list[dict]:
         with self.connect() as con:
@@ -794,7 +836,7 @@ class Store:
     def export_snapshot(self) -> dict:
         """Volcado completo para respaldo / lectura de OpenCode."""
         tables = ["projects", "assets", "comments", "annotations", "script_designs",
-                  "social_comments", "accounts", "reports", "memories", "asset_versions", "activity"]
+                  "social_comments", "accounts", "reports", "scorecards", "memories", "asset_versions", "activity"]
         out: dict[str, Any] = {"generado_en": now_iso(), "kv": {}}
         with self.connect() as con:
             for key, value in con.execute("SELECT key, value FROM kv").fetchall():

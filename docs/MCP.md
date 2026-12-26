@@ -1,7 +1,7 @@
 # Capa MCP y skills de MERIDIANO System
 
 La capa MCP convierte todo lo que System guarda (bandeja, comentarios, anotaciones,
-respuestas, informes, memoria y versiones Git locales) en **herramientas MCP** que
+respuestas, informes, scorecard de campañas, memoria y versiones Git locales) en **herramientas MCP** que
 OpenCode puede llamar directamente, sin abrir la interfaz ni escribir SQL a mano.
 
 ```
@@ -61,7 +61,7 @@ Transporte: **stdio** (JSON-RPC de MCP). El servidor no imprime nada en stdout f
 protocolo; los logs de FastMCP van a stderr. Carga SQLite/Git de forma perezosa en la
 primera herramienta que lo necesita (no bloquea el handshake).
 
-## 2. Herramientas expuestas (51)
+## 2. Herramientas expuestas (55)
 
 En OpenCode se muestran con el prefijo del servidor MCP (`meridiano-system_<tool>`; en Code
 Mode: `tools["meridiano-system"].<tool>`). Los nombres exactos pueden variar según la
@@ -72,7 +72,7 @@ versión de OpenCode: usa `overview` como primera llamada.
 |---|---|
 | `overview()` | Modo (real/demo), rutas, proyectos, pendientes, memorias y flujo recomendado. **Empieza siempre aquí.** |
 | `list_projects(status=None)` | Proyectos con estado, pregunta, conteos, duración, URL y guiones. |
-| `get_project(project_id)` | Detalle del proyecto: capítulos, scripts, export, campaña, baseline, publicaciones, informes y pendientes. |
+| `get_project(project_id)` | Detalle del proyecto: capítulos, scripts, export, campaña, baseline, publicaciones, informes, pendientes y resumen del `scorecard` (`score`, `band`, `rel_path`). |
 | `list_assets(project_id, kind, query=None, limit=25, offset=0, only_used=None, level=None)` | Lista activos `clip`, `voice`, `music` o `paper` con resumen de metadatos. |
 | `get_asset(asset_id)` | Ficha completa de un activo, incluidos overrides manuales. |
 | `search(query, project_id=None, kinds=None, limit=15)` | Búsqueda global en proyectos, activos, comentarios, anotaciones, redes, informes, memorias y cuentas. |
@@ -121,9 +121,13 @@ versión de OpenCode: usa `overview` como primera llamada.
 | `add_social_comment(project_id, author, body, platform="YouTube", kind="pregunta", target_label="", published_at=None, status="pendiente")` | Registra un comentario manualmente. |
 | `reply_social_comment(comment_id, reply_body, mark_as="respondido")` | Guarda la respuesta y cambia el estado (`respondido`, `archivado`, `pendiente`). **No publica** en la plataforma. |
 
-### Marketing
+### Marketing y Scorecard
 | Herramienta | Qué hace |
 |---|---|
+| `list_campaigns()` | Lista las campañas `Marketing/CAMPANA_EPxx_...` detectadas con episodio, proyecto, si tienen scorecard y `score`/`band` en caché. |
+| `get_scorecard(project_id, campaign_dir=None, rebuild=False)` | Devuelve el scorecard de la campaña (`meridiano.scorecard/1`): score 0–100 y banda, metas con estado, KPIs, alertas, snapshots, piezas, tráfico e informes. `campaign_dir` permite consultar otra campaña; `rebuild=True` regenera antes. |
+| `rebuild_scorecard(project_id, campaign_dir=None)` | Regenera `scorecard.json` desde `CAMPANA.md`, baseline, checkpoints e informes (conserva ediciones manuales) y lo versiona en Git local. |
+| `save_scorecard(project_id, manual=None, campaign_dir=None)` | Guarda ediciones manuales (`resumen`, `veredicto`, `accion_recomendada`, `goals {id: {target, weight, label}}`) y regenera; `manual={}` borra los overrides. |
 | `list_reports(project_id, include_body=False)` | Lista evaluaciones/informes IA (sin cuerpo por defecto). |
 | `get_report(report_id)` | Informe completo con su Markdown. |
 | `save_report(project_id, title, kind="informe_ia", summary="", body="", report_date="", report_id=None)` | Crea o actualiza un informe. |
@@ -182,6 +186,12 @@ Versiona el guion de EP03 antes de que lo edite y, al terminar, muéstrame el hi
 y el diff de mensajes de versión.
 ```
 
+```text
+Consulta el scorecard de EP01 con get_scorecard, explícame las metas en riesgo y las
+alertas, y propón la acción de la semana. Si añadí un checkpoint nuevo en resultados/,
+regenera primero con rebuild_scorecard.
+```
+
 ## 4. Flujo recomendado para agentes
 
 1. `overview()` → `inbox()`.
@@ -189,7 +199,9 @@ y el diff de mensajes de versión.
 3. Ejecutar el cambio real en `Canal/` respetando el Tratado.
 4. Versionar: `write_document` (auto y reancla los diseños del guion) o `snapshot_asset` antes/después de binarios.
 5. Cerrar el estado: `resolve_comment`, `resolve_annotation`, `resolve_script_design`, `reply_social_comment`.
-6. `inbox()` de nuevo y respuesta breve al director (IDs + commits + pendientes).
+6. Campañas: `list_campaigns()` → `get_scorecard(project_id)`; si hay checkpoints nuevos,
+   `rebuild_scorecard`; si el director dicta veredicto o ajusta una meta, `save_scorecard`.
+7. `inbox()` de nuevo y respuesta breve al director (IDs + commits + pendientes).
 
 ## 5. Seguridad y límites
 
@@ -216,9 +228,13 @@ cd System
 verifica: overview, proyectos, activos, búsqueda, edición de metadatos, lectura/escritura
 de documentos con auto-versionado y restauración, comentarios, bandeja, anotaciones,
 diseños visuales de guion (crear, adjuntar imagen, listar, resolver, reabrir y eliminar),
-respuestas de audiencia, informes, cuentas, memorias, identidad, Pedernal y exportación.
+scorecard de campaña (`list_campaigns`, `get_scorecard`, `rebuild_scorecard`,
+`save_scorecard`, `get_project.scorecard`), respuestas de audiencia, informes, cuentas,
+memorias, identidad, Pedernal y exportación.
 `tests/test_script_designs.py` cubre anclaje/reanclaje de citas, adjuntos, bandeja y el
-flujo del editor de guion en modo offscreen.
+flujo del editor de guion en modo offscreen. `tests/test_scorecard.py` y
+`tests/test_ui_scorecard.py` cubren el scorecard (metas, checkpoints heterogéneos, score,
+alertas, edición manual, Git, widgets y navegación).
 
 ## 7. Solución de problemas
 

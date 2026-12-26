@@ -23,6 +23,7 @@ from ..widgets import (
     eyebrow, friendly_date, hline, icon_button, icon, label, make_button, make_search,
 )
 from .doc_editor import DocEditor
+from .scorecard import ScorecardTab
 from .tabbar import TabBar
 
 
@@ -870,36 +871,59 @@ class MarketingSection(QWidget):
         root.setSpacing(12)
         n_accounts = len(self.store.list_accounts())
         n_reports = len(self.store.list_reports(self.pid))
-        self.tabs = TabBar([f"Cuentas conectadas · {n_accounts}", "Redes sociales", "Estrategia de contenido", f"Evaluaciones e informes IA · {n_reports}"])
+        # El Scorecard va primero: es la lectura rápida de la campaña; los informes
+        # Markdown completos siguen disponibles en la última pestaña.
+        self.tabs = TabBar([
+            "Scorecard",
+            f"Cuentas conectadas · {n_accounts}",
+            "Redes sociales",
+            "Estrategia de contenido",
+            f"Evaluaciones e informes IA · {n_reports}",
+        ])
         root.addWidget(self.tabs)
         body = QHBoxLayout()
         body.setContentsMargins(0, 0, 0, 0)
         body.setSpacing(12)
         self.stack = QStackedWidget()
+        self.scorecard = ScorecardTab(service, project, parent=self)
         self.accounts = AccountsTab(service, project, on_changed=self._accounts_changed, parent=self)
         self.social = SocialTab(service, project, parent=self)
         self.strategy = StrategyTab(service, project, parent=self)
         self.reports = ReportsTab(service, project, parent=self)
-        for w in (self.accounts, self.social, self.strategy, self.reports):
+        self._tab_widgets = [self.scorecard, self.accounts, self.social, self.strategy, self.reports]
+        for w in self._tab_widgets:
             self.stack.addWidget(w)
         body.addWidget(self.stack, 1)
         self.comments = CommentsPanel(service, self.pid, "marketing", target_type="section",
-                                      target_id="marketing:accounts", target_label="Cuentas conectadas")
+                                      target_id="marketing:scorecard", target_label="Scorecard de campaña")
         self.comments.setFixedWidth(286)
         body.addWidget(self.comments)
         root.addLayout(body, 1)
-        self.tabs.set_label(3, f"Evaluaciones e informes IA · {len(self.store.list_reports(self.pid))}")
         self.tabs.currentChanged.connect(self._on_tab)
         self.strategy.docSelected.connect(self._on_strategy_doc)
         self.reports.reportSelected.connect(self._on_report)
         self.reports.reportsChanged.connect(self._reports_changed)
+        self.scorecard.reportRequested.connect(self._open_report)
+        self.scorecard.openReportsRequested.connect(self._open_reports_tab)
         self._on_tab(0)
 
     def _accounts_changed(self) -> None:
-        self.tabs.set_label(0, f"Cuentas conectadas · {len(self.store.list_accounts())}")
+        self.tabs.set_label(1, f"Cuentas conectadas · {len(self.store.list_accounts())}")
 
     def _reports_changed(self) -> None:
-        self.tabs.set_label(3, f"Evaluaciones e informes IA · {len(self.store.list_reports(self.pid))}")
+        self.tabs.set_label(4, f"Evaluaciones e informes IA · {len(self.store.list_reports(self.pid))}")
+
+    def _open_report(self, report_id: str) -> None:
+        """Abre la pestaña de informes y selecciona el informe pedido por el Scorecard."""
+        self.tabs.set_current(4)
+        if report_id:
+            try:
+                self.reports.refresh(keep_id=report_id)
+            except Exception:
+                self.reports.refresh()
+
+    def _open_reports_tab(self) -> None:
+        self.tabs.set_current(4)
 
     def _on_strategy_doc(self, target_type: str, target_id: str) -> None:
         if target_type == "doc":
@@ -917,16 +941,18 @@ class MarketingSection(QWidget):
         self._current = index
         self.stack.setCurrentIndex(index)
         if index == 0:
-            self.comments.set_target("section", "marketing:accounts", "Cuentas conectadas")
+            self.comments.set_target("section", "marketing:scorecard", "Scorecard de campaña")
         elif index == 1:
-            self.comments.set_target("section", "marketing:social", "Redes sociales y publicaciones")
+            self.comments.set_target("section", "marketing:accounts", "Cuentas conectadas")
         elif index == 2:
+            self.comments.set_target("section", "marketing:social", "Redes sociales y publicaciones")
+        elif index == 3:
             target, label = self.strategy.current_doc
             if target:
                 self.comments.set_target("doc", target, f"Estrategia · {label or Path(target).name}")
             else:
                 self.comments.set_target("section", "marketing:strategy", "Estrategia de contenido")
-        elif index == 3:
+        elif index == 4:
             rep = self.reports._current
             if rep:
                 self.comments.set_target("report", rep["id"], f"Informe · {rep.get('title', '')[:42]}")
@@ -934,4 +960,9 @@ class MarketingSection(QWidget):
                 self.comments.set_target("section", "marketing:reports", "Evaluaciones e informes IA")
 
     def stop(self) -> None:
-        pass
+        for w in getattr(self, "_tab_widgets", []):
+            if hasattr(w, "stop"):
+                try:
+                    w.stop()
+                except Exception:
+                    pass

@@ -57,9 +57,10 @@ async def _run_flow(canal: Path, data: Path, monkeypatch) -> None:
                          "add_comment", "resolve_comment", "add_annotation", "reply_social_comment",
                          "save_memory", "update_identity", "write_document", "read_document",
                          "list_script_designs", "add_script_design", "resolve_script_design",
-                         "attach_script_design_media"):
+                         "attach_script_design_media", "list_campaigns", "get_scorecard",
+                         "rebuild_scorecard", "save_scorecard"):
                 assert name in tools, name
-            assert len(tools) >= 50
+            assert len(tools) >= 54
 
             # contexto y proyectos
             ov = _data(await session.call_tool("overview", {}))
@@ -210,6 +211,41 @@ async def _run_flow(canal: Path, data: Path, monkeypatch) -> None:
             assert ident["identity"]["tagline"] == "Lema MCP" and _data(await session.call_tool("get_identity", {}))["name"] == "MERIDIANO"
             mascot = _data(await session.call_tool("update_mascot", {"patch": {"species": "Búho MCP"}}))
             assert mascot["mascot"]["species"] == "Búho MCP" and _data(await session.call_tool("get_mascot", {}))["name"] == "Pedernal"
+
+            # scorecard de campaña de marketing (creado en disco a mitad del flujo)
+            camp = canal / "Marketing" / "CAMPANA_EP01_DEMO"
+            (camp / "resultados").mkdir(parents=True, exist_ok=True)
+            (camp / "CAMPANA.md").write_text(
+                "# Campaña EP01 — «Demo» (MERIDIANO)\n\n**Estado:** ACTIVA · **Inicio:** 23-dic-2026 10:00 (America/Santiago) · **Presupuesto:** 0 USD\n\n"
+                "## Objetivo (7 días)\nLlevar EP01 de **18 vistas** a **≥150 vistas en 7 días**, CTR ≥3.5 %, retención ≥15 %, "
+                "+17 suscriptores, ≥1,500 vistas acumuladas en Shorts y +30 seguidores nuevos en TikTok.\n", encoding="utf-8")
+            (camp / "baseline_2026-12-23.json").write_text(json.dumps({
+                "capturado_en": "2026-12-23T10:00:00-03:00", "youtube_canal": {"suscriptores": 42},
+                "youtube_ep01": {"vistas": 18, "impresiones": 320, "ctr_pct": 2.5, "duracion_media": "12:05 (21%)"},
+                "tiktok": {"seguidores": 210}}, ensure_ascii=False), encoding="utf-8")
+            (camp / "resultados" / "checkpoint_24h.json").write_text(json.dumps({
+                "checkpoint": "24h", "capturado_en": "2026-12-24T10:00:00-03:00",
+                "youtube_canal": {"suscriptores": 47},
+                "youtube_ep01": {"vistas": 34, "impresiones": 500, "ctr_pct": 3.2, "duracion_media": "11:20 (24%)"},
+                "tiktok": {"seguidores": 228}}, ensure_ascii=False), encoding="utf-8")
+            camps = _data(await session.call_tool("list_campaigns", {}))
+            assert camps["total"] == 1 and camps["campaigns"][0]["project_id"] == "ep01"
+            sc = _data(await session.call_tool("get_scorecard", {"project_id": "ep01"}))
+            assert sc["schema"] == "meridiano.scorecard/1"
+            assert sc["score"]["value"] is not None and len(sc["goals"]) == 6
+            goals = {g["id"]: g for g in sc["goals"]}
+            assert goals["vistas_video"]["target"] == 150 and goals["shorts_vistas"]["target"] == 1500
+            assert goals["suscriptores"]["current"] == 5  # 47 - 42
+            reb = _data(await session.call_tool("rebuild_scorecard", {"project_id": "ep01"}))
+            assert reb["file"].endswith("scorecard.json") and reb["scorecard"]["schema"] == "meridiano.scorecard/1"
+            saved = _data(await session.call_tool("save_scorecard", {
+                "project_id": "ep01", "manual": {"resumen": "Resumen guardado por MCP", "goals": {"ctr": {"target": 4.0}}}}))
+            assert saved["scorecard"]["verdict"]["resumen"] == "Resumen guardado por MCP"
+            assert {g["id"]: g for g in saved["scorecard"]["goals"]}["ctr"]["target"] == 4.0
+            gp = _data(await session.call_tool("get_project", {"project_id": "ep01"}))
+            assert gp["scorecard"]["score"]["value"] is not None and gp["campaign"]["project_id"] == "ep01"
+            no_camp = await session.call_tool("get_scorecard", {"project_id": "ep99"})
+            assert no_camp.isError
 
             # export completo y error de recurso inexistente
             exp = _data(await session.call_tool("export_state", {}))

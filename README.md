@@ -7,7 +7,7 @@ con **Git local**. Diseñado por **Jaime Adolfo Crispi Torres** como proyecto de
 ![Inicio de MERIDIANO System](docs/capturas/01_inicio_proyectos.png)
 
 > **Diseño:** Jaime Adolfo Crispi Torres · **Implementación asistida:** OpenCode ·
-> **Versión:** 1.4 · Los prompts originales y su versión corregida/extendida están en
+> **Versión:** 1.5 · Los prompts originales y su versión corregida/extendida están en
 > [`docs/PROMPTS.md`](docs/PROMPTS.md).
 
 ---
@@ -25,8 +25,8 @@ se exporta a una **bandeja de texto plano** que OpenCode puede leer y ejecutar.
   ficha de Pedernal, tratado del canal y preferencias de contenido.
 - **Proyecto con sidebar + pestañas:**
   1. **Contenido** — Clips de video · Clips de voz · Música · Papers y fuentes · Guión.
-  2. **Marketing** — Cuentas conectadas · Redes sociales · Estrategia de contenido ·
-     Evaluaciones e informes IA.
+  2. **Marketing** — Scorecard · Cuentas conectadas · Redes sociales · Estrategia de
+     contenido · Evaluaciones e informes IA.
   3. **Previsualización** — reproductor del video del episodio con anotaciones por tiempo
      y por zona dibujada sobre el fotograma.
   4. **Comentarios y respuestas** — comentarios de audiencia clasificados por tipo, con
@@ -40,13 +40,22 @@ se exporta a una **bandeja de texto plano** que OpenCode puede leer y ejecutar.
   Los diseños quedan anclados al fragmento (cita, líneas y offsets que se reanclan al
   guardar el guion), se exportan a la bandeja de OpenCode y se leen con las herramientas
   MCP `list_script_designs` / `get_script_design` para implementarlos en el video.
+- **Marketing Scorecard (v1.5):** nueva primera pestaña de Marketing que convierte los
+  archivos de cada campaña (`CAMPANA.md`, `baseline_*.json`, `resultados/*.json` e
+  informes) en un `scorecard.json` versionado con anillo de score, metas con estado
+  (cumplida, en ritmo, en riesgo, no cumplida, sin datos), KPIs con referencias de
+  industria, alertas accionables, embudo, tendencia entre checkpoints, rendimiento por
+  pieza (Shorts/TikTok), fuentes de tráfico, línea de tiempo, comparador de campañas y
+  veredicto del informe IA. Lo que falta se muestra como «sin dato»: nunca inventa
+  cifras. Editable a mano (se conserva al regenerar) y sin tocar los informes Markdown.
+  Ver [`docs/MARKETING_SCORECARD.md`](docs/MARKETING_SCORECARD.md).
 - **Rendimiento (v1.3):** sincronización en una sola transacción SQLite + `ffprobe` en
   paralelo, pestañas perezosas, formas de onda y pósters en hilos (`QThreadPool`),
   caché de envolventes y **binding de C** (`_native.c` → `_native.so`) para el cálculo de
   formas de onda. Ver [`docs/RENDIMIENTO.md`](docs/RENDIMIENTO.md).
 - **Capa MCP + skills para OpenCode (v1.1):** servidor MCP local `meridiano-system` con
-  51 herramientas (bandeja, comentarios, anotaciones, diseños visuales de guion, respuestas,
-  informes, memoria, Git local y edición manual) y 4 skills (`iniciar-meridiano-system`, `meridiano-system`,
+  55 herramientas (bandeja, comentarios, anotaciones, diseños visuales de guion,
+  scorecard de campaña, respuestas, informes, memoria, Git local y edición manual) y 4 skills (`iniciar-meridiano-system`, `meridiano-system`,
   `meridiano-assets-git`, `meridiano-memoria`) instalables con `scripts/install_opencode.py`. Ver
   [`docs/MCP.md`](docs/MCP.md).
 - **Todo editable manualmente:** metadatos de cualquier asset, proyecto, guiones,
@@ -66,12 +75,14 @@ se exporta a una **bandeja de texto plano** que OpenCode puede leer y ejecutar.
 | ![Música](docs/capturas/05_contenido_musica.png) | ![Fuentes](docs/capturas/06_contenido_papers.png) |
 | **Guión Markdown editable** | **Marketing · cuentas y estrategia** |
 | ![Guión](docs/capturas/07_contenido_guion.png) | ![Marketing](docs/capturas/09_marketing_estrategia.png) |
+| **Marketing · Scorecard de campaña (demo)** | **Marketing · informes IA** |
+| ![Scorecard](docs/capturas/17_marketing_scorecard.png) | ![Informes](docs/capturas/11_marketing_informes.png) |
 | **Previsualización con anotación por zona** | **Comentarios y respuestas** |
 | ![Previsualización](docs/capturas/12_previsualizacion_anotaciones.png) | ![Respuestas](docs/capturas/13_comentarios_respuestas.png) |
 | **Memoria · identidad editable** | **Memoria · recuerdos y Pedernal** |
 | ![Identidad](docs/capturas/14_memoria_identidad.png) | ![Recuerdos](docs/capturas/16_memoria_recuerdos.png) |
 
-Todas las capturas (16) están en [`docs/capturas/`](docs/capturas/) y se regeneran con
+Todas las capturas (17) están en [`docs/capturas/`](docs/capturas/) y se regeneran con
 `scripts/capture_screenshots.py`. Las capturas del canal real usan los assets privados del
 director; las de demo usan el dataset sintético para mostrar comentarios, anotaciones e
 informes con datos de ejemplo.
@@ -158,13 +169,17 @@ cd /ruta/a/Canal/System
   se editan en su visor Markdown. Al guardar, el contenido anterior se versiona
   automáticamente en Git; el historial permite restaurar.
 - **Editar marketing:** cuentas, publicaciones, informes y comentarios tienen CRUD completo.
+  El **Scorecard** se edita desde su pestaña (resumen, veredicto, acción recomendada y
+  meta/peso/etiqueta de cada objetivo) sin tocar el informe Markdown original;
+  *Regenerar* relee los archivos de la campaña y conserva las ediciones manuales.
 - **Editar memoria:** recuerdos (CRUD + fijar), identidad y ficha de Pedernal.
 - **Sincronizar:** vuelve a indexar el canal en segundo plano.
 
 ## SQLite + Git local
 
-- `data/system.sqlite3`: 11 tablas (`kv`, `projects`, `assets`, `comments`, `annotations`,
-  `social_comments`, `accounts`, `reports`, `memories`, `asset_versions`, `activity`).
+- `data/system.sqlite3`: 13 tablas (`kv`, `projects`, `assets`, `comments`, `annotations`,
+  `script_designs`, `social_comments`, `accounts`, `reports`, `scorecards`, `memories`,
+  `asset_versions`, `activity`).
 - `data/assets.git`: repositorio Git *bare* aislado. Crear versión = commit real; restaurar
   = se guarda el estado actual como versión automática, se escribe el contenido histórico y
   se registra una nueva versión de trabajo. Nada se pierde y todo es reversible.
@@ -187,10 +202,11 @@ $PY scripts/asset_cli.py sync --json
 ## Capa MCP y skills
 
 - **Servidor MCP local `meridiano-system`** (`mcp_server.py`, transporte stdio, sin red):
-  51 herramientas para contexto (`overview`, `inbox`, `list_projects`, `list_assets`,
+  55 herramientas para contexto (`overview`, `inbox`, `list_projects`, `list_assets`,
   `list_script_designs`, `get_script_design`, `resolve_script_design`,
   `search`…), cierre de pendientes (`resolve_comment`, `resolve_annotation`,
-  `reply_social_comment`), marketing (`save_report`, `save_account`), memoria
+  `reply_social_comment`), marketing y scorecard (`save_report`, `save_account`,
+  `list_campaigns`, `get_scorecard`, `rebuild_scorecard`, `save_scorecard`), memoria
   (`save_memory`, `update_identity`, `update_mascot`), versionado (`snapshot_asset`,
   `list_versions`, `restore_version`) y edición manual (`update_asset_metadata`,
   `update_project`, `write_document`, `attach_pdf`). Recursos `meridiano://inbox`,
@@ -237,14 +253,16 @@ con `.venv/bin/python scripts/build_native.py` (si no hay gcc, se usa el respald
 .venv/bin/python -m pytest
 ```
 
-34 pruebas cubren SQLite (CRUD, overrides persistentes, counts, versiones), Git local
+44 pruebas cubren SQLite (CRUD, overrides persistentes, counts, versiones), Git local
 (snapshot, restauración reversible, backup de cambios sin versionar, auto-versionado al
 guardar, PDF adjunto, rutas fuera del canal), parsers de indexación (sidecars TASL,
 tablas `FUENTES.md` heterogéneas, niveles, helpers), el flujo MCP completo por stdio
 (`tests/test_mcp.py`) el instalador de skills/MCP (`tests/test_skills_install.py`), el lanzador de arranque
-(`tests/test_start_system.py`), el binding C vs Python y la caché de ondas (`tests/test_native.py`) y
+(`tests/test_start_system.py`), el binding C vs Python y la caché de ondas (`tests/test_native.py`),
 los diseños visuales de guion, sus adjuntos, la bandeja y el editor en offscreen
-(`tests/test_script_designs.py`).
+(`tests/test_script_designs.py`) y el scorecard de campaña (`tests/test_scorecard.py`:
+metas, checkpoints heterogéneos, score, alertas, edición manual y Git;
+`tests/test_ui_scorecard.py`: widgets, edición y navegación en offscreen).
 
 ## Estructura
 
@@ -254,11 +272,12 @@ System/
 ├── system_app/                   # código de la aplicación
 │   ├── app.py · theme.py · widgets.py · icons.py
 │   ├── db.py · assets_fs.py · ingest.py · service.py · media.py
+│   ├── marketing_scorecard.py    # scorecard de campañas (metas, score, alertas, JSON)
 │   ├── comments_panel.py · dialogs.py · poster.py · paths.py
 │   ├── native.py · _native.c     # binding C (ctypes) para formas de onda/RMS
 │   ├── async_tasks.py            # QThreadPool + señales para cargas en segundo plano
-│   ├── mcp_layer.py              # capa MCP local (51 herramientas + recursos)
-│   └── ui/                       # pantallas (home, memoria, project, content, marketing, preview, responses)
+│   ├── mcp_layer.py              # capa MCP local (55 herramientas + recursos)
+│   └── ui/                       # pantallas (home, memoria, project, content, marketing, scorecard, preview, responses)
 ├── assets/                       # fuentes OFL, iconos, marca
 ├── demo_data/                    # canal sintético + build_demo.py
 ├── skills/                       # skills de OpenCode (4: inicio, sistema, Git, memoria)
@@ -277,6 +296,7 @@ System/
 - [`docs/MANUAL_DE_USO.md`](docs/MANUAL_DE_USO.md) — guía completa de uso.
 - [`docs/OPENCODE.md`](docs/OPENCODE.md) — contrato con OpenCode, tablas y ejemplos.
 - [`docs/MCP.md`](docs/MCP.md) — capa MCP local, herramientas, skills, instalación y seguridad.
+- [`docs/MARKETING_SCORECARD.md`](docs/MARKETING_SCORECARD.md) — scorecard de campañas: esquema JSON, cálculo, alertas, benchmarks, UI y MCP.
 - [`docs/RENDIMIENTO.md`](docs/RENDIMIENTO.md) — perfilado, hilos, binding de C y resultados medidos.
 - [`docs/ROADMAP.md`](docs/ROADMAP.md) — próximos pasos y límites honestos.
 - [`docs/capturas/`](docs/capturas/) — capturas de la interfaz.

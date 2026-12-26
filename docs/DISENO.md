@@ -165,3 +165,17 @@ adjuntos de imagen/video. Cada diseño queda anclado al trozo exacto del guion (
 offsets que se reanclan al guardar) y se exporta a la bandeja y a la capa MCP para que el
 modelo lo lea asociado a ese fragmento e implemente lo descrito.
 Ver `docs/PROMPTS.md` secciones 1.9 y 2.16.
+
+
+## 9. Ampliación v1.5 — Marketing Scorecard
+
+El **Scorecard** (petición del director) añade una capa de lectura ejecutiva sobre las
+campañas sin tocar los informes Markdown. Cada `Marketing/CAMPANA_EPxx_.../` gana un
+`scorecard.json` versionado (`meridiano.scorecard/1`) con score ponderado, metas con
+estado, KPIs con referencias de industria, alertas, embudo, tendencia entre checkpoints,
+rendimiento por pieza (Shorts/TikTok), fuentes de tráfico, línea de tiempo y veredicto
+tomado del informe IA. Decisiones de diseño: la fuente de verdad es el JSON de la
+campaña (SQLite solo cachea en `scorecards`); regenerar conserva las ediciones manuales y
+nunca sobrescribe informes; lo que falta se muestra como «sin dato»; la pestaña Scorecard
+es la primera de Marketing y permite comparar todas las campañas del canal. Ver
+`docs/MARKETING_SCORECARD.md` y `docs/PROMPTS.md` secciones 1.10 y 2.17.

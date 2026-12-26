@@ -1,8 +1,8 @@
 # Capturas de MERIDIANO System
 
 Generadas con `scripts/capture_screenshots.py` sobre el canal real (`--mode real`) y el
-canal de demostración (`--mode demo`). Las capturas 10–16 usan el dataset sintético para
-mostrar anotaciones, respuestas, informes y memoria con datos de ejemplo.
+canal de demostración (`--mode demo`). Las capturas 10–17 usan el dataset sintético para
+mostrar anotaciones, respuestas, informes, scorecard y memoria con datos de ejemplo.
 
 | Archivo | Pantalla |
 |---|---|
@@ -13,6 +13,7 @@ mostrar anotaciones, respuestas, informes y memoria con datos de ejemplo.
 | `05_contenido_musica.png` | Contenido → Música (mood, uso en el episodio, atribución) |
 | `06_contenido_papers.png` | Contenido → Papers y fuentes (anotación, PDF o enlace) |
 | `07_contenido_guion.png` | Contenido → Guión (Markdown editable) |
+| `17_marketing_scorecard.png` | Marketing → Scorecard de campaña (demo) |
 | `08_marketing_cuentas.png` | Marketing → Cuentas conectadas |
 | `09_marketing_estrategia.png` | Marketing → Estrategia de contenido (Markdown + historial Git) |
 | `10_marketing_redes.png` | Marketing → Redes sociales y publicaciones (demo) |

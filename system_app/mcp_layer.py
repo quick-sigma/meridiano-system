@@ -111,7 +111,10 @@ def build_server(ctx: CanalContext | None = None, name: str = "meridiano-system"
             "en los archivos del canal (cada diseño visual cita el fragmento exacto del guion y adjunta "
             "imágenes/video en attachments), versiona con snapshot_asset/write_document y marca los "
             "elementos como resueltos con resolve_comment/resolve_annotation/resolve_script_design. "
-            "No publiques en redes externas: prepara y guarda las respuestas con reply_social_comment."
+            "No publiques en redes externas: prepara y guarda las respuestas con reply_social_comment. "
+            "Para marketing, list_campaigns/get_scorecard resumen el rendimiento de una campaña "
+            "(score, metas, alertas, snapshots); rebuild_scorecard regenera desde los archivos y "
+            "save_scorecard guarda ediciones manuales."
         ),
     )
 
@@ -238,6 +241,16 @@ def build_server(ctx: CanalContext | None = None, name: str = "meridiano-system"
         out["reports_count"] = len(store.list_reports(project_id))
         out["publications"] = store.kv_get(f"links:{project_id}", None)
         out["pendientes"] = _open_counts(project_id)
+        sc = store.get_scorecard(project_id)
+        if sc:
+            sc_data = sc.get("data") or {}
+            sc_score = sc_data.get("score") or {}
+            out["scorecard"] = {"rel_path": sc.get("rel_path"), "updated_at": sc.get("updated_at"),
+                                "score": sc_score, "band": sc_score.get("band")}
+        for camp in svc.list_campaigns():
+            if camp["project_id"] == project_id:
+                out["campaign"] = camp
+                break
         return out
 
     @mcp.tool()
@@ -809,6 +822,58 @@ def build_server(ctx: CanalContext | None = None, name: str = "meridiano-system"
             raise ValueError(f"Informe no encontrado: {report_id}")
         svc.delete_report(report_id)
         return {"deleted": True, "report_id": report_id}
+
+    # ------------------------------------------------------------ scorecards
+    @mcp.tool()
+    def list_campaigns() -> dict[str, Any]:
+        """Lista las campañas de marketing detectadas en Marketing/ (CAMPANA_EPxx_...) con su scorecard disponible."""
+        store, svc = ctx.ensure()
+        items = []
+        cached = {r["project_id"]: r for r in store.list_scorecards()}
+        for c in svc.list_campaigns():
+            item = dict(c)
+            sc = cached.get(c["project_id"])
+            if sc:
+                item["score"] = sc.get("score")
+                item["band"] = sc.get("band")
+            items.append(item)
+        return {"total": len(items), "campaigns": items}
+
+    @mcp.tool()
+    def get_scorecard(project_id: str, campaign_dir: str | None = None, rebuild: bool = False) -> dict[str, Any]:
+        """Devuelve el scorecard de la campaña del proyecto (score 0-100, metas, KPIs, alertas, snapshots, piezas, informes).
+
+        project_id: 'ep01', 'ep02'... campaign_dir opcional para elegir otra campaña. rebuild=True regenera desde los archivos antes de devolver.
+        Si no existe campaña para el proyecto, devuelve error.
+        """
+        store, svc = ctx.ensure()
+        data = svc.get_scorecard(project_id, campaign_dir=campaign_dir, rebuild=rebuild)
+        if data is None:
+            raise ValueError(f"No hay campaña de marketing para {project_id}. Usa list_campaigns().")
+        return data
+
+    @mcp.tool()
+    def rebuild_scorecard(project_id: str, campaign_dir: str | None = None) -> dict[str, Any]:
+        """Regenera scorecard.json desde CAMPANA.md, baseline, checkpoints e informes (conserva ediciones manuales)."""
+        store, svc = ctx.ensure()
+        camp = svc._resolve_campaign(project_id, campaign_dir)
+        data = svc.rebuild_scorecard(camp["project_id"], campaign_dir=camp["dir"])
+        return {"scorecard": data, "file": f"{camp['dir']}/scorecard.json",
+                "hint": "El scorecard quedó versionado en Git local; los informes Markdown no se modifican."}
+
+    @mcp.tool()
+    def save_scorecard(project_id: str, manual: dict[str, Any] | None = None,
+                       campaign_dir: str | None = None) -> dict[str, Any]:
+        """Guarda ediciones manuales del scorecard y lo regenera.
+
+        manual admite: resumen, veredicto, accion_recomendada (textos) y goals {id: {target, weight, label}}.
+        Enviar {} borra los overrides manuales y vuelve a los valores automáticos de los archivos.
+        """
+        store, svc = ctx.ensure()
+        camp = svc._resolve_campaign(project_id, campaign_dir)
+        data = svc.save_scorecard_manual(camp["project_id"], manual or {}, campaign_dir=camp["dir"])
+        return {"scorecard": data, "file": f"{camp['dir']}/scorecard.json",
+                "hint": "Se conserva el informe Markdown original; el scorecard solo resume y grafica."}
 
     @mcp.tool()
     def list_accounts() -> dict[str, Any]:

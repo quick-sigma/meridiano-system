@@ -324,31 +324,92 @@ MERIDIANO es un canal de documentales generales. El cuello de botella no es el c
     camp = root / "Marketing/CAMPANA_EP01_EL_COLOR_DEL_CIELO"
     write(camp / "CAMPANA.md", """# Campaña EP01 — «El color del cielo» (demo)
 
-**Estado:** ACTIVA · **Inicio:** 23-dic-2026 · **Presupuesto:** 0 USD
+**Estado:** ACTIVA · **Inicio:** 23-dic-2026 10:00 (America/Santiago) · **Presupuesto:** 0 USD
 
-## Objetivo
-Llevar el estreno de EP01 a 150 vistas en 7 días con CTR ≥ 3,5 % y +20 suscriptores.
+## Objetivo (7 días)
+Llevar EP01 de **18 vistas** a **≥150 vistas en 7 días**, CTR **≥3.5 %** (base 2.5 %), retención **≥15 %** (base 21 %), **+17 suscriptores** al canal (42→59), **≥1,500 vistas acumuladas en Shorts YouTube EP01** (base 640), **+30 seguidores nuevos en TikTok** (base 210) y **≥8 % de tráfico externo** en EP01, con **0 USD**.
 
 ## Enlaces
 - **Documental completo:** https://example.org/meridiano-demo/ep01
 - **Short 1:** https://example.org/meridiano-demo/short-01
 - **Short 2:** https://example.org/meridiano-demo/short-02
-- **TikTok:** https://example.org/meridiano-demo/tiktok-01
+- **Short 3:** https://example.org/meridiano-demo/short-03
+- **TikTok:** https://example.org/meridiano-demo/tiktok
 
 ## Bitácora
-- [x] Publicar el documental y los Shorts (demo).
+- [x] Publicar el documental y los 3 Shorts (demo).
 - [x] Fijar comentario con la pregunta del episodio.
-- [ ] Medición 24 h: vistas, CTR, retención y suscriptores.
-- [ ] Ajustar miniatura si el CTR baja de 2 %.
+- [x] Medición 24 h y 72 h: checkpoints guardados en `resultados/`.
+- [ ] Medición 7 días: cierre de campaña.
+
+## Resultados de medición
+| Checkpoint | Fecha/hora | Suscriptores | Vistas EP01 | Impresiones / CTR | Retención media | Shorts YT (acum.) | TikTok |
+|---|---|---|---|---|---|---|---|
+| Base | 23-dic 10:00 | 42 | 18 | 320 / 2.5 % | 12:05 (21 %) | 640 (260/140/240) | 210 seg. · 480 vistas |
+| 24h | 24-dic 10:00 | 47 | 34 | 620 / 3.2 % | 11:20 (24 %) | 450 (190/85/175) · 18 likes | 228 seg. · 820 vistas |
+| 72h | 26-dic 10:00 | 54 | 84 | 1.050 / 3.8 % | 12:45 (27 %) | 880 (360/170/350) · 34 likes | 238 seg. · 1.500 vistas |
 """)
     write(camp / "baseline_2026-12-23.json", json.dumps({
         "capturado_en": "2026-12-23T10:00:00-03:00",
         "nota": "Datos sintéticos de demostración.",
-        "youtube_canal": {"suscriptores": 42, "shorts_publicados": 2},
-        "youtube_ep01": {"vistas": 18, "horas_reproduccion": 2.1, "impresiones": 320, "ctr_pct": 5.6, "retencion_pct": 21.0},
-        "youtube_shorts": {"vistas_totales": 640, "retencion_media_pct": 62.0},
-        "tiktok": {"seguidores": 210, "vistas": 480, "likes": 64},
+        "youtube_canal": {"suscriptores": 42},
+        "youtube_ep01": {"id": "demo-ep01", "vistas": 18, "horas_vistas": 2.1, "impresiones": 320,
+                         "ctr_pct": 2.5, "duracion_media": "12:05 (21%)", "retencion_pct": 21.0,
+                         "external_pct": 1.0,
+                         "fuentes_pct": {"videos_sugeridos": 44, "exploracion": 30, "busqueda_youtube": 16, "otros": 10}},
+        "youtube_shorts": {
+            "demoS1aaaaa": {"titulo": "¿Por qué el cielo es azul? | MERIDIANO EP01 #Shorts", "vistas": 260, "likes": 9, "se_quedaron_pct": 68.0, "suscriptores": 0},
+            "demoS2aaaaa": {"titulo": "El azul que se escapa al atardecer | MERIDIANO EP01 #Shorts", "vistas": 140, "likes": 4, "se_quedaron_pct": 52.0, "suscriptores": 0},
+            "demoS3aaaaa": {"titulo": "¿De qué está hecha la luz del sol? | MERIDIANO EP01 #Shorts", "vistas": 240, "likes": 8, "se_quedaron_pct": 71.0, "suscriptores": 0},
+            "total_vistas": 640, "total_likes": 21,
+        },
+        "tiktok": {"seguidores": 210, "total_vistas": 480, "total_likes": 64, "videos": [
+            {"id": "demo-tk-1", "titulo": "¿Por qué el cielo es azul?", "vistas": 220, "likes": 31},
+            {"id": "demo-tk-2", "titulo": "El azul que se escapa al atardecer", "vistas": 120, "likes": 14},
+            {"id": "demo-tk-3", "titulo": "¿De qué está hecha la luz del sol?", "vistas": 140, "likes": 19},
+        ]},
         "observaciones": "Línea base de ejemplo para la campaña de demostración."
+    }, ensure_ascii=False, indent=2))
+    res = camp / "resultados"
+    write(res / "checkpoint_24h.json", json.dumps({
+        "checkpoint": "24h", "capturado_en": "2026-12-24T10:00:00-03:00",
+        "youtube_canal": {"suscriptores": 47},
+        "youtube_ep01": {"id": "demo-ep01", "vistas": 34, "horas_vistas": 6.1, "impresiones": 620, "ctr_pct": 3.2,
+                         "duracion_media": "11:20 (24%)", "retencion_pct": 24.0, "external_pct": 4.2,
+                         "fuentes_pct": {"videos_sugeridos": 42, "exploracion": 36, "busqueda_youtube": 14, "sitios_externos_apps": 4.2, "otros": 4}},
+        "youtube_shorts": {
+            "demoS1aaaaa": {"titulo": "¿Por qué el cielo es azul? | MERIDIANO EP01 #Shorts", "vistas": 190, "likes": 12, "se_quedaron_pct": 72.0, "suscriptores": 1},
+            "demoS2aaaaa": {"titulo": "El azul que se escapa al atardecer | MERIDIANO EP01 #Shorts", "vistas": 85, "likes": 1, "se_quedaron_pct": 48.0, "suscriptores": 0},
+            "demoS3aaaaa": {"titulo": "¿De qué está hecha la luz del sol? | MERIDIANO EP01 #Shorts", "vistas": 175, "likes": 5, "se_quedaron_pct": 70.0, "suscriptores": 1},
+            "total_vistas": 450, "total_likes": 18,
+        },
+        "tiktok": {"seguidores": 228, "total_vistas": 820, "total_likes": 29, "videos": [
+            {"id": "demo-tk-1", "titulo": "¿Por qué el cielo es azul?", "vistas": 420, "likes": 18},
+            {"id": "demo-tk-2", "titulo": "El azul que se escapa al atardecer", "vistas": 200, "likes": 6},
+            {"id": "demo-tk-3", "titulo": "¿De qué está hecha la luz del sol?", "vistas": 200, "likes": 5},
+        ]},
+        "reddit": {"r_divulgacion": {"puntos": 3, "comentarios": 1}},
+    }, ensure_ascii=False, indent=2))
+    write(res / "checkpoint_72h.json", json.dumps({
+        "checkpoint": "72h", "capturado_en": "2026-12-26T10:00:00-03:00",
+        "youtube_canal": {"suscriptores": 54, "vistas_7d": 610, "horas_7d": 21.4},
+        "youtube_ep01": {"id": "demo-ep01", "vistas": 84, "horas_vistas": 15.8, "impresiones": 1050, "ctr_pct": 3.8,
+                         "duracion_media": "12:45 (27%)", "retencion_pct": 27.0, "external_pct": 7.0,
+                         "fuentes_pct": {"videos_sugeridos": 45, "exploracion": 33, "busqueda_youtube": 12, "sitios_externos_apps": 7, "otros": 3}},
+        "youtube_shorts_ep01": {
+            "demoS1aaaaa": {"titulo": "¿Por qué el cielo es azul? | MERIDIANO EP01 #Shorts", "vistas": 360, "likes": 22, "se_quedaron_pct": 74.0, "suscriptores": 2},
+            "demoS2aaaaa": {"titulo": "El azul que se escapa al atardecer | MERIDIANO EP01 #Shorts", "vistas": 170, "likes": 3, "se_quedaron_pct": 49.0, "suscriptores": 0},
+            "demoS3aaaaa": {"titulo": "¿De qué está hecha la luz del sol? | MERIDIANO EP01 #Shorts", "vistas": 350, "likes": 9, "se_quedaron_pct": 71.0, "suscriptores": 1},
+            "total_vistas": 880, "total_likes": 34,
+        },
+        "tiktok": {"seguidores": 238, "total_vistas": 1500, "total_likes": 57, "videos": [
+            {"id": "demo-tk-1", "vistas": 720, "likes": 30},
+            {"id": "demo-tk-2", "vistas": 310, "likes": 9},
+            {"id": "demo-tk-3", "vistas": 470, "likes": 18},
+        ]},
+        "reddit": {"r_divulgacion": {"puntos": 8, "comentarios": 4}, "r_educacion": {"puntos": 2, "comentarios": 1}},
+        "quora": {"respuestas": 2},
+        "spotify": {"escuchas": 12, "seguidores": 3},
     }, ensure_ascii=False, indent=2))
 
 

@@ -232,7 +232,7 @@ class SystemService:
              "body": "# Línea base\n\n- **Canal:** 29 suscriptores.\n- **EP01:** 7 vistas, 15 impresiones, CTR 6,7 %.\n- **Shorts de referencia:** 393 vistas acumuladas.\n- **TikTok:** 185 seguidores; los 3 Shorts recién subidos arrancan en 0 vistas.\n\n> Muestra demasiado pequeña para conclusiones; sirve como línea base para medir deltas a 24 h, 72 h y 7 días."},
             {"title": "Informe IA · primeras 24 h", "kind": "informe_ia", "report_date": "2026-12-24",
              "summary": "Lectura automática de métricas y tres acciones recomendadas: replicar el Short con mejor retención, ajustar miniatura si el CTR baja de 2 % y responder comentarios con pregunta.",
-             "body": "# Informe de las primeras 24 h\n\n## Señales\n- El Short 1 concentra la mayor retención; conviene reutilizar su gancho inicial.\n- El tráfico externo desde TikTok aporta vistas con retención media superior a la de la audiencia de Shorts.\n\n## Acciones sugeridas\n1. Publicar un cuarto Short con el mismo formato del mejor rendimiento.\n2. Si el CTR de EP01 baja de 2 %, probar la miniatura C y esperar 48 h.\n3. Convertir cada pregunta de comentarios en una pieza corta de comunidad."},
+             "body": "# Informe de las primeras 24 h\n\n## Señales\n- El Short 1 concentra la mayor retención; conviene reutilizar su gancho inicial.\n- El tráfico externo desde TikTok aporta vistas con retención media superior a la de la audiencia de Shorts.\n- El CTR sube de 2,5 % a 3,2 % con la miniatura B.\n\n## Veredicto\nEn ritmo: retención y CTR encaminados; el tráfico externo sigue por debajo de la meta.\n\n**Acción recomendada:** mantener la miniatura B y publicar una variante del Short 1; reforzar el CTA de suscripción en el cierre.\n\n## Acciones sugeridas\n1. Publicar un cuarto Short con el mismo formato del mejor rendimiento.\n2. Si el CTR de EP01 baja de 2 %, probar la miniatura C y esperar 48 h.\n3. Convertir cada pregunta de comentarios en una pieza corta de comunidad."},
             {"title": "Evaluación de estrategia de difusión", "kind": "analisis", "report_date": "2026-12-22",
              "summary": "Las comunidades con reglas claras de autopromoción aceptan el documental si se aporta contexto; las que prohíben enlaces propios se descartan.",
              "body": "# Evaluación de canales de difusión\n\n| Vía | Acepta | Enfoque |\n|---|---|---|\n| r/IngenieriaElectronica | Sí | Post con contexto y enlace |\n| r/tecnologia | Sí, con cautela | Resumen técnico, una sola vez |\n| r/ciencia | Condicional | Pedir permiso por modmail |\n\n**Recomendación:** priorizar 3 comunidades afines, participar antes de publicar y medir tráfico externo."},
@@ -720,6 +720,199 @@ class SystemService:
                             info["checkpoints"].append(data)
         return info
 
+    # ----------------------------------------------------------- scorecards
+    def list_campaigns(self) -> list[dict]:
+        """Campañas de marketing encontradas en Marketing/ (CAMPANA_EPxx_...)."""
+        marketing_dir = self.root / "Marketing"
+        out: list[dict] = []
+        if not marketing_dir.is_dir():
+            return out
+        projects = {p["id"]: p for p in self.store.get_projects()}
+        for d in sorted(marketing_dir.iterdir()):
+            if not d.is_dir():
+                continue
+            camp_md = d / "CAMPANA.md"
+            baselines = sorted(d.glob("baseline*.json"))
+            res_dir = d / "resultados"
+            has_res = res_dir.is_dir() and any(res_dir.glob("*.json"))
+            if not (camp_md.is_file() or baselines or has_res or d.name.upper().startswith("CAMPANA_EP")):
+                continue
+            m = re.search(r"EP(\d{1,2})", d.name, re.I)
+            if not m:
+                continue
+            ep = f"EP{int(m.group(1)):02d}"
+            pid = f"ep{int(m.group(1)):02d}"
+            proj = projects.get(pid, {})
+            md_text = read_text(camp_md) if camp_md.is_file() else ""
+            title = ""
+            mt = re.search(r"^#\s+(.+)$", md_text, re.M)
+            if mt:
+                title = re.sub(r"[*_`]", "", mt.group(1)).strip()
+                title = re.sub(r"\s*\(MERIDIANO\)\s*$", "", title)
+            score_rel = (d / "scorecard.json").relative_to(self.root).as_posix()
+            out.append({
+                "project_id": pid, "episode": ep, "dir": d.relative_to(self.root).as_posix(),
+                "dir_name": d.name, "title": title or f"Campaña {ep}",
+                "project_title": proj.get("title", ""),
+                "doc": camp_md.relative_to(self.root).as_posix() if camp_md.is_file() else "",
+                "baseline_file": baselines[0].relative_to(self.root).as_posix() if baselines else "",
+                "n_checkpoints": len(list(res_dir.glob("*.json"))) if res_dir.is_dir() else 0,
+                "has_scorecard": (d / "scorecard.json").is_file(),
+                "scorecard_rel": score_rel,
+            })
+        # una campaña por episodio (la primera en orden; ignora carpetas auxiliares sin CAMPANA.md)
+        seen: set[str] = set()
+        dedup: list[dict] = []
+        out.sort(key=lambda c: (0 if c["doc"] else 1, c["episode"], c["dir"]))
+        for c in out:
+            if c["project_id"] in seen:
+                continue
+            seen.add(c["project_id"])
+            dedup.append(c)
+        dedup.sort(key=lambda c: c["episode"])
+        return dedup
+
+    def campaign_for_project(self, project: dict) -> dict | None:
+        if not project:
+            return None
+        pid = project.get("id")
+        for c in self.list_campaigns():
+            if c["project_id"] == pid:
+                return c
+        return None
+
+    def _resolve_campaign(self, project_id: str, campaign_dir: str | None = None) -> dict:
+        camp = None
+        if campaign_dir:
+            key = str(campaign_dir).rstrip("/")
+            for c in self.list_campaigns():
+                if c["dir"] == key or c["dir_name"] == key or self.root / key == self.root / c["dir"]:
+                    camp = c
+                    break
+            if camp is None:
+                # permitir una ruta relativa directa bajo Marketing/
+                cand = self.root / key
+                if (cand / "CAMPANA.md").is_file() or (cand / "resultados").is_dir() or list(cand.glob("baseline*.json")):
+                    m = re.search(r"EP(\d{1,2})", cand.name, re.I)
+                    ep = f"EP{int(m.group(1)):02d}" if m else project_id.upper()
+                    pid = f"ep{int(m.group(1)):02d}" if m else project_id
+                    camp = {"project_id": pid, "episode": ep, "dir": cand.relative_to(self.root).as_posix(),
+                            "dir_name": cand.name, "title": f"Campaña {ep}", "num_checkpoints": 0}
+        if camp is None:
+            proj = self.store.get_project(project_id) or {"id": project_id, "episode": project_id.upper()}
+            camp = self.campaign_for_project(proj)
+        if camp is None:
+            raise ValueError(f"No se encontró una campaña de marketing para {project_id} en {self.root / 'Marketing'}")
+        return camp
+
+    def get_scorecard(self, project_id: str, campaign_dir: str | None = None, rebuild: bool = False) -> dict | None:
+        """Devuelve el scorecard de la campaña (desde scorecard.json o regenerándolo)."""
+        try:
+            camp = self._resolve_campaign(project_id, campaign_dir)
+        except ValueError:
+            return None
+        cdir = self.root / camp["dir"]
+        path = cdir / "scorecard.json"
+        data: dict | None = None
+        if not rebuild and path.is_file():
+            try:
+                loaded = json.loads(read_text(path))
+                if isinstance(loaded, dict) and loaded.get("schema") == "meridiano.scorecard/1":
+                    data = loaded
+            except Exception:
+                data = None
+        if data is None:
+            data = self.rebuild_scorecard(project_id, campaign_dir=camp["dir"])
+        else:
+            self.store.save_scorecard(camp["project_id"], (cdir / "scorecard.json").relative_to(self.root).as_posix(), data)
+        return data
+
+    def rebuild_scorecard(self, project_id: str, campaign_dir: str | None = None,
+                          manual: dict | None = None) -> dict:
+        """Regenera scorecard.json desde CAMPANA.md, baseline, checkpoints e informes.
+
+        Conserva la sección `manual` existente salvo que se pase explícitamente.
+        Versiona el contenido anterior en Git local si el archivo cambia.
+        """
+        from .marketing_scorecard import build_scorecard, scorecard_to_json, validate_scorecard
+        camp = self._resolve_campaign(project_id, campaign_dir)
+        cdir = self.root / camp["dir"]
+        proj = self.store.get_project(camp["project_id"]) or self.store.get_project(project_id) or {
+            "id": camp["project_id"], "episode": camp["episode"], "title": camp.get("project_title", "")}
+        reports = self.store.list_reports(camp["project_id"])
+        data = build_scorecard(self.root, proj, camp["dir"], reports=reports, manual=manual)
+        errors = validate_scorecard(data)
+        if errors:
+            raise ValueError("Scorecard inválido: " + "; ".join(errors[:5]))
+        path = cdir / "scorecard.json"
+        rel = path.relative_to(self.root).as_posix()
+        content = scorecard_to_json(data)
+        existed = path.is_file()
+        old = read_text(path) if existed else None
+        if old != content:
+            if existed:
+                # asegura que el estado anterior esté en Git (si ya lo estaba, no duplica)
+                try:
+                    self.versioning.snapshot(path, "Auto: antes de editar · scorecard.json",
+                                             project_id=camp["project_id"], auto=True, author="Sistema")
+                except Exception:
+                    pass
+            tmp = path.with_name(path.name + ".tmp_system")
+            tmp.write_text(content, encoding="utf-8")
+            os.replace(tmp, path)
+            edited = manual is not None and bool(manual)
+            msg = (f"Scorecard editado a mano · {camp['episode']}" if edited
+                   else (f"Scorecard actualizado · {camp['episode']}" if existed
+                         else f"Scorecard inicial · {camp['episode']}"))
+            try:
+                self.versioning.snapshot(path, msg, project_id=camp["project_id"], auto=False)
+            except Exception:
+                pass
+            self.store.log_activity(camp["project_id"], "scorecard",
+                                    f"Scorecard {'editado' if edited else 'regenerado'} · {camp['episode']}",
+                                    f"score {data.get('score', {}).get('value')}")
+        self.store.save_scorecard(camp["project_id"], rel, data)
+        self.export_inbox()
+        return data
+
+    def save_scorecard_manual(self, project_id: str, manual: dict, campaign_dir: str | None = None) -> dict:
+        """Guarda ediciones manuales (resumen, acción, metas/pesos) y regenera el scorecard."""
+        if not isinstance(manual, dict):
+            raise ValueError("manual debe ser un objeto JSON")
+        allowed = {"resumen", "veredicto", "accion_recomendada", "goals"}
+        clean = {k: v for k, v in manual.items() if k in allowed}
+        if "goals" in clean:
+            if not isinstance(clean["goals"], dict):
+                raise ValueError("manual.goals debe ser un objeto {id: {target, weight, label}}")
+            fixed = {}
+            for gid, ov in clean["goals"].items():
+                if not isinstance(ov, dict):
+                    continue
+                item = {}
+                if ov.get("target") not in (None, ""):
+                    try:
+                        item["target"] = float(ov["target"])
+                    except (TypeError, ValueError):
+                        raise ValueError(f"target inválido para {gid}: {ov.get('target')!r}")
+                if ov.get("weight") not in (None, ""):
+                    try:
+                        w = float(ov["weight"])
+                        if w <= 0:
+                            raise ValueError
+                        item["weight"] = w
+                    except (TypeError, ValueError):
+                        raise ValueError(f"weight inválido para {gid}: {ov.get('weight')!r}")
+                if ov.get("label"):
+                    item["label"] = str(ov["label"]).strip()
+                if item:
+                    fixed[str(gid)] = item
+            clean["goals"] = fixed
+        for k in ("resumen", "veredicto", "accion_recomendada"):
+            if k in clean:
+                clean[k] = str(clean[k] or "").strip()
+        clean = {k: v for k, v in clean.items() if v not in ("", {}, None)}
+        return self.rebuild_scorecard(project_id, campaign_dir=campaign_dir, manual=clean)
+
     def export_inbox(self) -> None:
         store = self.store
         lines: list[str] = []
@@ -855,6 +1048,16 @@ class SystemService:
                 lines.append(f"- **{pid}** · {asset.get('title', asset['id'])} (`{asset['id']}`): {keys}")
             lines.append("")
 
+        scorecards = store.list_scorecards()
+        if scorecards:
+            lines.append(f"## 6. Scorecards de campaña ({len(scorecards)})")
+            lines.append("")
+            for sc in scorecards:
+                val = sc.get("score")
+                lines.append(f"- **{sc.get('episode') or sc['project_id']}** · score {val if val is not None else '—'}/100 "
+                             f"({sc.get('band') or 'sin_datos'}) · `{sc['rel_path']}`")
+            lines.append("")
+
         inbox_path = self.exports_dir / "opencode_inbox.md"
         inbox_path.write_text("\n".join(lines) + "\n", encoding="utf-8")
 
@@ -875,6 +1078,10 @@ class SystemService:
             ],
             "comentarios_redes_pendientes": socials,
             "memorias": memories,
+            "scorecards": [
+                {"project_id": sc["project_id"], "rel_path": sc["rel_path"], "score": sc.get("score"), "band": sc.get("band")}
+                for sc in store.list_scorecards()
+            ],
             "overrides": [{"project_id": pid, "asset_id": a["id"], "overrides": a["_overrides"]} for pid, a in overrides],
         }
         (self.exports_dir / "opencode_inbox.json").write_text(

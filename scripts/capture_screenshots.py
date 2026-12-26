@@ -70,9 +70,10 @@ def capture_real(app, win, out: Path) -> None:
     cont.tabs.set_current(4); spin(app, 800)
     grab(win, out, "07_contenido_guion.png")
     page.select_section(1); spin(app, 600)
-    grab(win, out, "08_marketing_cuentas.png")
     mk = page._views[1]
-    mk.tabs.set_current(2); spin(app, 800)
+    mk.tabs.set_current(1); spin(app, 400)
+    grab(win, out, "08_marketing_cuentas.png")
+    mk.tabs.set_current(3); spin(app, 800)
     grab(win, out, "09_marketing_estrategia.png")
     # clip de creación propia (EP03 tiene animaciones propias)
     try:
@@ -90,11 +91,13 @@ def capture_real(app, win, out: Path) -> None:
 def capture_demo(app, win, out: Path) -> None:
     win.open_project("ep01"); spin(app, 900)
     page = win._project_page
-    page.select_section(1); spin(app, 500)
+    page.select_section(1); spin(app, 800)
     mk = page._views[1]
-    mk.tabs.set_current(1); spin(app, 500)
+    mk.tabs.set_current(0); spin(app, 1500)
+    grab(win, out, "17_marketing_scorecard.png")
+    mk.tabs.set_current(2); spin(app, 500)
     grab(win, out, "10_marketing_redes.png")
-    mk.tabs.set_current(3); spin(app, 500)
+    mk.tabs.set_current(4); spin(app, 500)
     grab(win, out, "11_marketing_informes.png")
     page.select_section(2); spin(app, 1400)
     pv = page._views[2]

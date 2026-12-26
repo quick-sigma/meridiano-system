@@ -26,6 +26,7 @@ CLI de abajo. Referencia completa: `docs/MCP.md`.
 3. `System/data/exports/opencode_inbox.json`: la misma bandeja en JSON para procesarla.
 4. `System/data/system.sqlite3`: estado estructurado (ver tablas en `docs/ARQUITECTURA.md`).
 5. `System/docs/PROMPTS.md` y `System/docs/DISENO.md`: diseño original de Jaime.
+6. `memory/preferencias_contenido.md` y `Brand/TRATADO_DEL_CANAL.md` (sección «Estructura de un episodio»): **arquitectura narrativa vigente** (Introducción ligera → Explicación por bits de concepto en 4 capas: versión original, explicación simple, ejemplo en primera persona y consecuencias → Out con síntesis y glosario). Consúltala **antes de escribir o revisar un guion**; el detalle operativo está en la skill `create-video` → `references/ARQUITECTURA_NARRATIVA.md`.
 
 > En este repositorio público no existe `System/data/` (está ignorado por Git). Si trabajas
 > dentro de `Canal/System`, la ruta real es `Canal/System/data/`; si trabajas con el clon

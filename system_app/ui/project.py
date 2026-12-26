@@ -24,7 +24,7 @@ from .responses import ResponsesSection
 
 SECTIONS = [
     ("01", "Contenido", "Materia prima, fuentes y guión", "film"),
-    ("02", "Marketing", "Cuentas, redes, estrategia e informes", "megaphone"),
+    ("02", "Marketing", "Scorecard, cuentas, redes, estrategia e informes", "megaphone"),
     ("03", "Previsualización", "Video y anotaciones con tiempo", "play-circle"),
     ("04", "Comentarios y respuestas", "Bandeja de la audiencia", "message"),
 ]
@@ -161,7 +161,7 @@ class ProjectPage(QWidget):
         self.inbox_btn = make_button("Bandeja OpenCode", "inbox", "outline", color=theme.AMBER_BRIGHT, icon_size=15, on_click=self.inboxRequested.emit)
         self.inbox_btn.setStyleSheet("QPushButton { padding:8px 9px; font-size:11.5px; text-align:left; }")
         sl.addWidget(self.inbox_btn)
-        foot = QLabel(f"SQLite + Git local · System v1.4")
+        foot = QLabel(f"SQLite + Git local · System v1.5")
         foot.setStyleSheet(f"color:{theme.FAINT}; font-size:10px; padding-left:4px;")
         sl.addWidget(foot)
         root.addWidget(side)

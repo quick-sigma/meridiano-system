@@ -1,4 +1,4 @@
-# Manual de uso — MERIDIANO System v1.0
+# Manual de uso — MERIDIANO System v1.5
 
 ## 1. Instalación y arranque
 
@@ -171,6 +171,19 @@ se guardan por elemento o por sección.
 
 ### 4.3. Sección 02 · Marketing
 
+Cinco pestañas, con **Scorecard** en primer lugar:
+
+- **Scorecard:** resumen gráfico de la campaña del episodio (o de otra elegida en el
+  selector de campañas). Cabecera con selector, **Regenerar** (relee `CAMPANA.md`,
+  `baseline_*.json`, `resultados/*.json` e informes), **Editar** (resumen, veredicto,
+  acción recomendada y meta/peso/etiqueta de cada objetivo) y **Abrir informe**. Muestra
+  anillo de score, alertas, KPIs con referencias de industria, tabla de metas con estado y
+  proyección, embudo, tendencia entre checkpoints (con selector de métrica), barras por
+  pieza (Shorts/TikTok), fuentes de tráfico, línea de tiempo de checkpoints, comparador
+  de campañas del canal e informes fuente. Si el proyecto no tiene campaña, avisa y
+  permite abrir otra; si falta un dato se muestra «sin dato» o «—». El resultado se guarda
+  en `Marketing/CAMPANA_EPxx_.../scorecard.json` (versionado en Git local) y las
+  ediciones manuales se conservan al regenerar. Detalle en `docs/MARKETING_SCORECARD.md`.
 - **Cuentas conectadas:** tarjetas por plataforma con estado, nombre, handle, métricas,
   notas y URL; «Añadir cuenta», editar y eliminar. Se comparten entre proyectos.
 - **Redes sociales:** publicaciones del episodio agrupadas por plataforma, con tipo
@@ -324,7 +337,8 @@ cd System
   (`meridiano-system_overview`, `meridiano-system_inbox`, …).
 - `scripts/install_opencode.py --dry-run` muestra qué haría sin tocar nada; `--demo`
   registra el servidor contra el canal de demostración.
-- Referencia completa de las 43 herramientas y recursos: `docs/MCP.md`.
+- Referencia completa de las 55 herramientas y recursos: `docs/MCP.md` (incluye
+  `list_campaigns`, `get_scorecard`, `rebuild_scorecard` y `save_scorecard`).
 
 
 ## 11. Rendimiento y diagnóstico

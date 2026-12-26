@@ -2,24 +2,73 @@
   "capturado_en": "2026-12-23T10:00:00-03:00",
   "nota": "Datos sintéticos de demostración.",
   "youtube_canal": {
-    "suscriptores": 42,
-    "shorts_publicados": 2
+    "suscriptores": 42
   },
   "youtube_ep01": {
+    "id": "demo-ep01",
     "vistas": 18,
-    "horas_reproduccion": 2.1,
+    "horas_vistas": 2.1,
     "impresiones": 320,
-    "ctr_pct": 5.6,
-    "retencion_pct": 21.0
+    "ctr_pct": 2.5,
+    "duracion_media": "12:05 (21%)",
+    "retencion_pct": 21.0,
+    "external_pct": 1.0,
+    "fuentes_pct": {
+      "videos_sugeridos": 44,
+      "exploracion": 30,
+      "busqueda_youtube": 16,
+      "otros": 10
+    }
   },
   "youtube_shorts": {
-    "vistas_totales": 640,
-    "retencion_media_pct": 62.0
+    "demoS1aaaaa": {
+      "titulo": "¿Por qué el cielo es azul? | MERIDIANO EP01 #Shorts",
+      "vistas": 260,
+      "likes": 9,
+      "se_quedaron_pct": 68.0,
+      "suscriptores": 0
+    },
+    "demoS2aaaaa": {
+      "titulo": "El azul que se escapa al atardecer | MERIDIANO EP01 #Shorts",
+      "vistas": 140,
+      "likes": 4,
+      "se_quedaron_pct": 52.0,
+      "suscriptores": 0
+    },
+    "demoS3aaaaa": {
+      "titulo": "¿De qué está hecha la luz del sol? | MERIDIANO EP01 #Shorts",
+      "vistas": 240,
+      "likes": 8,
+      "se_quedaron_pct": 71.0,
+      "suscriptores": 0
+    },
+    "total_vistas": 640,
+    "total_likes": 21
   },
   "tiktok": {
     "seguidores": 210,
-    "vistas": 480,
-    "likes": 64
+    "total_vistas": 480,
+    "total_likes": 64,
+    "videos": [
+      {
+        "id": "demo-tk-1",
+        "titulo": "¿Por qué el cielo es azul?",
+        "vistas": 220,
+        "likes": 31
+      },
+      {
+        "id": "demo-tk-2",
+        "titulo": "El azul que se escapa al atardecer",
+        "vistas": 120,
+        "likes": 14
+      },
+      {
+        "id": "demo-tk-3",
+        "titulo": "¿De qué está hecha la luz del sol?",
+        "vistas": 140,
+        "likes": 19
+      }
+    ]
   },
   "observaciones": "Línea base de ejemplo para la campaña de demostración."
 }

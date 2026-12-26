@@ -1,0 +1,90 @@
+{
+  "checkpoint": "72h",
+  "capturado_en": "2026-12-26T10:00:00-03:00",
+  "youtube_canal": {
+    "suscriptores": 54,
+    "vistas_7d": 610,
+    "horas_7d": 21.4
+  },
+  "youtube_ep01": {
+    "id": "demo-ep01",
+    "vistas": 84,
+    "horas_vistas": 15.8,
+    "impresiones": 1050,
+    "ctr_pct": 3.8,
+    "duracion_media": "12:45 (27%)",
+    "retencion_pct": 27.0,
+    "external_pct": 7.0,
+    "fuentes_pct": {
+      "videos_sugeridos": 45,
+      "exploracion": 33,
+      "busqueda_youtube": 12,
+      "sitios_externos_apps": 7,
+      "otros": 3
+    }
+  },
+  "youtube_shorts_ep01": {
+    "demoS1aaaaa": {
+      "titulo": "¿Por qué el cielo es azul? | MERIDIANO EP01 #Shorts",
+      "vistas": 360,
+      "likes": 22,
+      "se_quedaron_pct": 74.0,
+      "suscriptores": 2
+    },
+    "demoS2aaaaa": {
+      "titulo": "El azul que se escapa al atardecer | MERIDIANO EP01 #Shorts",
+      "vistas": 170,
+      "likes": 3,
+      "se_quedaron_pct": 49.0,
+      "suscriptores": 0
+    },
+    "demoS3aaaaa": {
+      "titulo": "¿De qué está hecha la luz del sol? | MERIDIANO EP01 #Shorts",
+      "vistas": 350,
+      "likes": 9,
+      "se_quedaron_pct": 71.0,
+      "suscriptores": 1
+    },
+    "total_vistas": 880,
+    "total_likes": 34
+  },
+  "tiktok": {
+    "seguidores": 238,
+    "total_vistas": 1500,
+    "total_likes": 57,
+    "videos": [
+      {
+        "id": "demo-tk-1",
+        "vistas": 720,
+        "likes": 30
+      },
+      {
+        "id": "demo-tk-2",
+        "vistas": 310,
+        "likes": 9
+      },
+      {
+        "id": "demo-tk-3",
+        "vistas": 470,
+        "likes": 18
+      }
+    ]
+  },
+  "reddit": {
+    "r_divulgacion": {
+      "puntos": 8,
+      "comentarios": 4
+    },
+    "r_educacion": {
+      "puntos": 2,
+      "comentarios": 1
+    }
+  },
+  "quora": {
+    "respuestas": 2
+  },
+  "spotify": {
+    "escuchas": 12,
+    "seguidores": 3
+  }
+}

@@ -94,9 +94,21 @@ Meridiano system necesita una actuaizacion un nuevo editor que permita señalar 
 ```
 
 > **Motivación del director:** «Me di cuenta de que a veces los LLM no eran muy buenos en diseño visual, así que hice un cambio que permite una dirección más clara».
+
+### 1.10. Marketing Scorecard (v1.5)
+
+> **Síntesis de la petición del director** (no es cita literal): construir un *Marketing
+> Scorecard* que convierta los datos de las campañas en gráficos y un veredicto por
+> episodio, sin romper la compatibilidad con los informes Markdown existentes (tabla
+> `reports`, `Marketing/INFORMES/*.md` y pestaña «Evaluaciones e informes IA»), con un
+> `scorecard.json` por campaña editable a mano, datos faltantes mostrados como «sin dato»
+> y nunca inventados, pestaña gráfica propia en Marketing (score, KPIs, alertas, metas,
+> embudo, tendencia, piezas, tráfico, línea de tiempo), pruebas, documentación,
+> actualización de GitHub y del portafolio.
+
 ---
 
-## 2. Prompt corregido y extendido (especificación v1.0 + ampliaciones v1.1, v1.2, v1.3 y v1.4)
+## 2. Prompt corregido y extendido (especificación v1.0 + ampliaciones v1.1, v1.2, v1.3, v1.4 y v1.5)
 
 > **Nota de autoría.** Esta versión corrige ortografía y tecnicismos, ordena los requisitos
 > y añade criterios de aceptación verificables. **No cambia el diseño ni la autoría:**
@@ -423,6 +435,50 @@ referencias visuales adjuntas.
   `scripts/asset_cli.py designs`. Skills `meridiano-system` y `create-video` actualizadas.
 - **Pruebas:** `tests/test_script_designs.py` (anclaje/reanclaje, CRUD, adjuntos, bandeja,
   CLI/MCP y editor offscreen) + ampliación de `tests/test_mcp.py`; total 34 pruebas en verde.
+### 2.17. Marketing Scorecard — resumen gráfico de campañas sin romper los informes Markdown (v1.5)
+
+**Diseño solicitado por Jaime:** un scorecard de marketing con gráficos que resuma cada
+campaña sin romper la compatibilidad con los informes Markdown existentes (tabla
+`reports`, `Marketing/INFORMES/*.md` y pestaña «Evaluaciones e informes IA»); un
+`scorecard.json` por campaña editable a mano; datos faltantes como «sin dato», nunca
+inventados; pestaña gráfica propia, pruebas, documentación, GitHub y portafolio
+actualizados.
+
+- **Archivo por campaña:** `Marketing/CAMPANA_EPxx_.../scorecard.json` con esquema
+  `meridiano.scorecard/1` (score, banda, veredicto, metas, KPIs, snapshots, piezas,
+  tráfico, alertas, benchmarks, informes y `manual`). Versionado en Git local; SQLite
+  añade la tabla `scorecards` solo como índice/caché. Los informes Markdown no se tocan.
+- **Extracción:** `marketing_scorecard.py` lee encabezado y bloque `## Objetivo` de
+  `CAMPANA.md` (metas en español: vistas, CTR, retención, suscriptores, Shorts, TikTok y
+  tráfico externo), normaliza `baseline_*.json` y `resultados/*.json` heterogéneos
+  (Shorts por ID canonizado, TikTok objeto/lista, retención derivada de `duracion_media`,
+  fuentes de tráfico traducidas) y cruza informes SQLite/`.md` filtrando por episodio.
+- **Cálculo:** avance por meta (incrementos medidos desde la línea base), proyección
+  lineal a la ventana de 7 días (último tramo entre checkpoints o velocidad media desde
+  la base), estados `cumplida` / `en_ritmo` / `en_riesgo` / `no_cumplida` / `sin_datos`,
+  score = media ponderada de avances acotados × 100 (bandas `fuerte` ≥75, `en_curso` ≥55,
+  `en_riesgo` ≥35, `critica` <35, `sin_datos`). Sin checkpoint posterior a la base no hay
+  score. Referencias orientativas por métrica (vidIQ, Vaatik, ContentStudio, estrategia
+  interna) y reglas de alerta (CTR <2 %, retención <15 %, Shorts con retención <50 %,
+  externo bajo meta, metas de seguidores/Shorts en riesgo, mejor Short, sin checkpoint).
+- **Interfaz:** Marketing pasa a 5 pestañas con **Scorecard** primero (Score ring, KPIs,
+  alertas, metas con barras y proyección, embudo, tendencia con selector de métrica,
+  piezas Shorts/TikTok, tráfico por fuente, línea de tiempo de checkpoints, comparador de
+  campañas del canal e informes/fuentes). Selector de campañas entre episodios, tarjeta
+  explicativa si el proyecto no tiene campaña, botones **Regenerar**, **Editar** y **Abrir
+  informe**. Widgets dibujados con `QPainter` en el tema oscuro.
+- **Edición manual:** el bloque `manual` del JSON guarda resumen, veredicto, acción
+  recomendada y overrides de meta/peso/etiqueta por objetivo; regenerar lo conserva y
+  `manual={}` lo limpia. Cada guardado/regeneración versiona el JSON anterior en Git.
+- **MCP y bandeja:** 4 herramientas nuevas (total 55): `list_campaigns`, `get_scorecard`,
+  `rebuild_scorecard`, `save_scorecard`; `get_project` incluye `campaign` y resumen
+  `scorecard`; la bandeja añade `scorecards` (JSON) y «6. Scorecards de campaña» (MD).
+- **Pruebas y documentación:** `tests/test_scorecard.py` (8), `tests/test_ui_scorecard.py`
+  (2) y ampliación de `tests/test_mcp.py`; total 44 pruebas en verde. Nueva guía
+  `docs/MARKETING_SCORECARD.md`, captura `17_marketing_scorecard.png` (demo) y
+  actualización de README, arquitectura, manual, diseño, roadmap, MCP y skill
+  `meridiano-system`.
+
 ---
 
 ## 3. Correcciones editoriales aplicadas al prompt
