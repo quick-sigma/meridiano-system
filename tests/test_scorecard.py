@@ -307,3 +307,55 @@ def test_service_scorecard_persist_git_and_manual(tmp_path):
     assert snap["scorecards"] and snap["scorecards"][0]["project_id"] == "ep01"
     # sin campaña devuelve None; con campaign_dir desconocido y proyecto sin campaña también
     assert svc.get_scorecard("ep99") is None
+
+def test_scorecard_export_html_pdf_png_and_versioning(tmp_path):
+    root = tmp_path / "Canal"
+    make_channel(root)
+    data_dir = tmp_path / "data"
+    store = Store(data_dir)
+    svc = SystemService(store, root, data_dir, False)
+
+    # HTML por defecto en Marketing/INFORMES y versionado en Git local
+    rh = svc.export_scorecard("ep01", "html")
+    assert rh["format"] == "html" and rh["size"] > 2000 and rh["versioned"] is True
+    hp = Path(rh["path"])
+    assert hp.is_file() and hp.parent == root / "Marketing" / "INFORMES"
+    assert rh["rel_path"].startswith("Marketing/INFORMES/scorecard_EP01_")
+    html = hp.read_text(encoding="utf-8")
+    assert html.startswith("<!DOCTYPE html>")
+    for needle in ("Scorecard de campaña", "Metas de la campaña", "Indicadores clave", "Alertas", "Scorecard"):
+        assert needle in html
+    assert "Cumplida" in html or "En ritmo" in html
+    assert any("Scorecard exportado (HTML)" in v["message"] for v in svc.versions(rh["rel_path"]))
+
+    # PDF real (cabecera %PDF) por defecto en INFORMES
+    rp = svc.export_scorecard("ep01", "pdf")
+    pp = Path(rp["path"])
+    raw = pp.read_bytes()
+    assert rp["format"] == "pdf" and raw[:5] == b"%PDF-" and len(raw) > 5000
+    assert rp["size"] == len(raw) and pp.parent == root / "Marketing" / "INFORMES"
+    assert any("Scorecard exportado (PDF)" in v["message"] for v in svc.versions(rp["rel_path"]))
+
+    # PNG del panel (bytes desde la UI)
+    png = b"\x89PNG\r\n\x1a\n" + b"0" * 64
+    rpng = svc.save_scorecard_png("ep01", png)
+    assert Path(rpng["path"]).suffix == ".png" and Path(rpng["path"]).read_bytes() == png
+    assert rpng["format"] == "png" and rpng["versioned"] is True
+    assert any("Scorecard exportado (PNG)" in v["message"] for v in svc.versions(rpng["rel_path"]))
+
+    # output_path explícito (fuera de la raíz: sin Git) y overwrite
+    target = tmp_path / "custom" / "scorecard.html"
+    r1 = svc.export_scorecard("ep01", "html", output_path=str(target))
+    assert target.is_file() and r1["versioned"] is False
+    with pytest.raises(ValueError):
+        svc.export_scorecard("ep01", "html", output_path=str(target))
+    r2 = svc.export_scorecard("ep01", "html", output_path=str(target), overwrite=True)
+    assert target.is_file() and r2["size"] == r1["size"]
+
+    # validaciones
+    with pytest.raises(ValueError):
+        svc.export_scorecard("ep01", "jpg")
+    with pytest.raises(ValueError):
+        svc.save_scorecard_png("ep01", b"no es png")
+    with pytest.raises(ValueError):
+        svc.export_scorecard("ep99")

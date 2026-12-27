@@ -7,7 +7,7 @@ con **Git local**. Diseñado por **Jaime Adolfo Crispi Torres** como proyecto de
 ![Inicio de MERIDIANO System](docs/capturas/01_inicio_proyectos.png)
 
 > **Diseño:** Jaime Adolfo Crispi Torres · **Implementación asistida:** OpenCode ·
-> **Versión:** 1.5 · Los prompts originales y su versión corregida/extendida están en
+> **Versión:** 1.5.1 · Los prompts originales y su versión corregida/extendida están en
 > [`docs/PROMPTS.md`](docs/PROMPTS.md).
 
 ---
@@ -49,12 +49,16 @@ se exporta a una **bandeja de texto plano** que OpenCode puede leer y ejecutar.
   veredicto del informe IA. Lo que falta se muestra como «sin dato»: nunca inventa
   cifras. Editable a mano (se conserva al regenerar) y sin tocar los informes Markdown.
   Ver [`docs/MARKETING_SCORECARD.md`](docs/MARKETING_SCORECARD.md).
+- **Exportar Scorecard (v1.5.1):** botón **Exportar** en la pestaña Scorecard para guardar
+  el **PNG del panel**, un **informe PDF** o **HTML** en `Marketing/INFORMES/` (versionado en
+  Git local) y tool MCP `export_scorecard`; el informe resume score, metas, KPIs, alertas,
+  piezas, tráfico y checkpoints sin modificar los informes Markdown originales.
 - **Rendimiento (v1.3):** sincronización en una sola transacción SQLite + `ffprobe` en
   paralelo, pestañas perezosas, formas de onda y pósters en hilos (`QThreadPool`),
   caché de envolventes y **binding de C** (`_native.c` → `_native.so`) para el cálculo de
   formas de onda. Ver [`docs/RENDIMIENTO.md`](docs/RENDIMIENTO.md).
 - **Capa MCP + skills para OpenCode (v1.1):** servidor MCP local `meridiano-system` con
-  55 herramientas (bandeja, comentarios, anotaciones, diseños visuales de guion,
+  56 herramientas (bandeja, comentarios, anotaciones, diseños visuales de guion,
   scorecard de campaña, respuestas, informes, memoria, Git local y edición manual) y 4 skills (`iniciar-meridiano-system`, `meridiano-system`,
   `meridiano-assets-git`, `meridiano-memoria`) instalables con `scripts/install_opencode.py`. Ver
   [`docs/MCP.md`](docs/MCP.md).
@@ -202,11 +206,11 @@ $PY scripts/asset_cli.py sync --json
 ## Capa MCP y skills
 
 - **Servidor MCP local `meridiano-system`** (`mcp_server.py`, transporte stdio, sin red):
-  55 herramientas para contexto (`overview`, `inbox`, `list_projects`, `list_assets`,
+  56 herramientas para contexto (`overview`, `inbox`, `list_projects`, `list_assets`,
   `list_script_designs`, `get_script_design`, `resolve_script_design`,
   `search`…), cierre de pendientes (`resolve_comment`, `resolve_annotation`,
   `reply_social_comment`), marketing y scorecard (`save_report`, `save_account`,
-  `list_campaigns`, `get_scorecard`, `rebuild_scorecard`, `save_scorecard`), memoria
+  `list_campaigns`, `get_scorecard`, `rebuild_scorecard`, `save_scorecard`, `export_scorecard`), memoria
   (`save_memory`, `update_identity`, `update_mascot`), versionado (`snapshot_asset`,
   `list_versions`, `restore_version`) y edición manual (`update_asset_metadata`,
   `update_project`, `write_document`, `attach_pdf`). Recursos `meridiano://inbox`,
@@ -253,7 +257,7 @@ con `.venv/bin/python scripts/build_native.py` (si no hay gcc, se usa el respald
 .venv/bin/python -m pytest
 ```
 
-44 pruebas cubren SQLite (CRUD, overrides persistentes, counts, versiones), Git local
+46 pruebas cubren SQLite (CRUD, overrides persistentes, counts, versiones), Git local
 (snapshot, restauración reversible, backup de cambios sin versionar, auto-versionado al
 guardar, PDF adjunto, rutas fuera del canal), parsers de indexación (sidecars TASL,
 tablas `FUENTES.md` heterogéneas, niveles, helpers), el flujo MCP completo por stdio
@@ -276,7 +280,7 @@ System/
 │   ├── comments_panel.py · dialogs.py · poster.py · paths.py
 │   ├── native.py · _native.c     # binding C (ctypes) para formas de onda/RMS
 │   ├── async_tasks.py            # QThreadPool + señales para cargas en segundo plano
-│   ├── mcp_layer.py              # capa MCP local (55 herramientas + recursos)
+│   ├── mcp_layer.py              # capa MCP local (56 herramientas + recursos)
 │   └── ui/                       # pantallas (home, memoria, project, content, marketing, scorecard, preview, responses)
 ├── assets/                       # fuentes OFL, iconos, marca
 ├── demo_data/                    # canal sintético + build_demo.py

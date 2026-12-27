@@ -262,7 +262,7 @@ La CLI (`scripts/asset_cli.py`) permite a OpenCode o al director operar sin inte
 - `mcp_server.py` → `system_app.mcp_layer:main` inicia un servidor **FastMCP** por stdio
   (sin puertos ni red). `CanalContext` carga SQLite/Git de forma perezosa en la primera
   herramienta; si la base está vacía, indexa el canal una vez.
-- 55 herramientas agrupadas en: contexto (`overview`, `list_projects`, `get_project`,
+- 56 herramientas agrupadas en: contexto (`overview`, `list_projects`, `get_project`,
   `list_assets`, `get_asset`, `search`), documentos/bandeja (`read_document`,
   `write_document`, `inbox`, `export_state`), comentarios, anotaciones, diseños visuales
   de guion, redes, marketing y scorecard (`list_campaigns`, `get_scorecard`,
@@ -280,7 +280,7 @@ La CLI (`scripts/asset_cli.py`) permite a OpenCode o al director operar sin inte
 
 ## 9. Pruebas y calidad
 
-- `pytest` (44 pruebas): `tests/test_store.py` (CRUD y overrides), `tests/test_versions.py`
+- `pytest` (46 pruebas): `tests/test_store.py` (CRUD y overrides), `tests/test_versions.py`
   (snapshot, restauración reversible, backup de cambios sin versionar, guardado con
   auto-versionado, PDF adjunto, rutas fuera del canal), `tests/test_ingest.py` (parsers de
   sidecars, tablas FUENTES heterogéneas, niveles, helpers y matching de carpetas de

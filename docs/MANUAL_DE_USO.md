@@ -1,4 +1,4 @@
-# Manual de uso — MERIDIANO System v1.5
+# Manual de uso — MERIDIANO System v1.5.1
 
 ## 1. Instalación y arranque
 
@@ -337,7 +337,7 @@ cd System
   (`meridiano-system_overview`, `meridiano-system_inbox`, …).
 - `scripts/install_opencode.py --dry-run` muestra qué haría sin tocar nada; `--demo`
   registra el servidor contra el canal de demostración.
-- Referencia completa de las 55 herramientas y recursos: `docs/MCP.md` (incluye
+- Referencia completa de las 56 herramientas y recursos: `docs/MCP.md` (incluye
   `list_campaigns`, `get_scorecard`, `rebuild_scorecard` y `save_scorecard`).
 
 

@@ -913,6 +913,97 @@ class SystemService:
         clean = {k: v for k, v in clean.items() if v not in ("", {}, None)}
         return self.rebuild_scorecard(project_id, campaign_dir=campaign_dir, manual=clean)
 
+    # ----------------------------------------------------------- scorecard export
+
+    def _scorecard_export_target(self, camp: dict, ext: str, output_path: str | None, overwrite: bool) -> Path:
+        """Resuelve la ruta de salida de un export del scorecard (por defecto Marketing/INFORMES)."""
+        if output_path:
+            p = Path(str(output_path)).expanduser()
+            path = p if p.is_absolute() else (self.root / p)
+            path.parent.mkdir(parents=True, exist_ok=True)
+            if path.exists() and not overwrite:
+                raise ValueError(f"El archivo ya existe: {path} (usa overwrite=true para reemplazarlo).")
+            return path
+        out_dir = self.root / "Marketing" / "INFORMES"
+        out_dir.mkdir(parents=True, exist_ok=True)
+        stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
+        ep = str(camp.get("episode") or camp.get("project_id") or "campaña").replace(" ", "_")
+        base = f"scorecard_{ep}_{stamp}"
+        path = out_dir / f"{base}.{ext}"
+        n = 2
+        while path.exists():
+            path = out_dir / f"{base}-{n}.{ext}"
+            n += 1
+        return path
+
+    def _write_scorecard_export(self, camp: dict, data: dict, fmt: str, payload: bytes,
+                                output_path: str | None, overwrite: bool) -> dict:
+        path = self._scorecard_export_target(camp, fmt, output_path, overwrite)
+        tmp = path.with_name(path.name + ".tmp_system")
+        tmp.write_bytes(payload)
+        os.replace(tmp, path)
+        rel = str(path)
+        inside = False
+        try:
+            rel = path.resolve().relative_to(self.root.resolve()).as_posix()
+            inside = True
+        except ValueError:
+            pass
+        versioned = False
+        if inside:
+            try:
+                self.versioning.snapshot(
+                    path, f"Scorecard exportado ({fmt.upper()}) · {camp.get('episode') or camp.get('project_id')}",
+                    project_id=camp.get("project_id"), auto=False,
+                )
+                versioned = True
+            except Exception:
+                pass
+        try:
+            self.store.log_activity(camp.get("project_id") or "", "scorecard",
+                                    f"Scorecard exportado ({fmt.upper()}) · {camp.get('episode') or ''}", rel)
+        except Exception:
+            pass
+        sc = data.get("score") or {}
+        return {
+            "project_id": camp.get("project_id") or data.get("project_id"),
+            "episode": camp.get("episode"),
+            "format": fmt,
+            "path": str(path),
+            "rel_path": rel,
+            "size": len(payload),
+            "versioned": versioned,
+            "generated_at": data.get("generated_at"),
+            "score": sc.get("value"),
+            "band": sc.get("band"),
+        }
+
+    def export_scorecard(self, project_id: str, fmt: str = "pdf", campaign_dir: str | None = None,
+                         output_path: str | None = None, overwrite: bool = False) -> dict:
+        """Exporta el scorecard como PDF o HTML (por defecto en Marketing/INFORMES) y lo versiona en Git local."""
+        fmt = str(fmt or "pdf").lower().lstrip(".")
+        if fmt not in ("pdf", "html"):
+            raise ValueError("Formato no soportado. Usa 'pdf' o 'html' (el PNG se exporta desde la UI).")
+        data = self.get_scorecard(project_id, campaign_dir=campaign_dir)
+        if data is None:
+            raise ValueError(f"No hay campaña de marketing para {project_id}.")
+        camp = self._resolve_campaign(project_id, campaign_dir)
+        from .scorecard_export import build_scorecard_html, render_pdf_bytes
+        html_text = build_scorecard_html(data)
+        payload = render_pdf_bytes(html_text) if fmt == "pdf" else html_text.encode("utf-8")
+        return self._write_scorecard_export(camp, data, fmt, payload, output_path, overwrite)
+
+    def save_scorecard_png(self, project_id: str, png_bytes: bytes, campaign_dir: str | None = None,
+                           output_path: str | None = None, overwrite: bool = False) -> dict:
+        """Guarda una captura PNG del panel Scorecard (desde la UI), la versiona y registra la actividad."""
+        if not isinstance(png_bytes, (bytes, bytearray)) or not bytes(png_bytes).startswith(b"\x89PNG"):
+            raise ValueError("El archivo no es un PNG válido.")
+        data = self.get_scorecard(project_id, campaign_dir=campaign_dir)
+        if data is None:
+            raise ValueError(f"No hay campaña de marketing para {project_id}.")
+        camp = self._resolve_campaign(project_id, campaign_dir)
+        return self._write_scorecard_export(camp, data, "png", bytes(png_bytes), output_path, overwrite)
+
     def export_inbox(self) -> None:
         store = self.store
         lines: list[str] = []

@@ -1,5 +1,7 @@
 # Roadmap y límites conocidos
 
+> **v1.5.1 (Scorecard exportable):** botón **Exportar** en la pestaña Scorecard (PNG del panel, PDF y HTML en `Marketing/INFORMES/`, versionados en Git local) + tool MCP `export_scorecard` (56 herramientas en total); 46 pruebas.
+>
 > **v1.5 (Marketing Scorecard):** pestaña Scorecard en Marketing con `scorecard.json` por campaña (`meridiano.scorecard/1`), score ponderado, metas con estado, referencias de industria, alertas, embudo, tendencia, piezas Shorts/TikTok, tráfico, línea de tiempo, comparador de campañas, edición manual persistente y 4 herramientas MCP nuevas (55 en total); 44 pruebas.
 >
 > **v1.4 (diseños visuales del guion):** editor de guion en pantalla dividida con selección de fragmentos, descripción visual, adjuntos de imagen/video versionados y exportación a la bandeja/MCP (51 herramientas) para que el modelo los lea asociados al trozo respectivo e implemente el diseño; 34 pruebas.
@@ -26,9 +28,10 @@ Completado y verificado:
 - **v1.4:** editor de guion con diseños visuales anclados a fragmentos, adjuntos de imagen/video,
   exportación a la bandeja y capa MCP ampliada a 51 herramientas (34 pruebas en verde).
 - **v1.5:** Marketing Scorecard con `scorecard.json` por campaña, visualizaciones
-  propias, edición manual persistente y capa MCP ampliada a 55 herramientas (44 pruebas
-  en verde).
-- 44 pruebas automatizadas y capturas reproducibles.
+  propias, edición manual persistente y capa MCP ampliada a 55 herramientas.
+- **v1.5.1:** exportación del Scorecard a PNG/PDF/HTML desde la UI, PDF/HTML por MCP
+  (`export_scorecard`) y versionado en Git local; **56 herramientas MCP** y **46 pruebas** en verde.
+- 46 pruebas automatizadas y capturas reproducibles.
 
 ## Próximos pasos sugeridos
 
@@ -50,9 +53,9 @@ Completado y verificado:
 8. **Exportación de informes** a PDF/HTML con la identidad visual de MERIDIANO.
 9. **Multi-canal / multiidioma:** perfil de canal configurable y guiones EN con sus propias
    pestañas y métricas.
-10. **Scorecard — ampliaciones:** importador CSV de checkpoints (YouTube Studio/TikTok),
-    pruebas A/B de miniaturas, vistas por hora por pieza, exportación PNG/PDF del
-    scorecard y coste en horas/ROI por campaña.
+10. **Scorecard — ampliaciones:** ✅ exportación PNG/PDF/HTML (v1.5.1). Pendientes: importador
+    CSV de checkpoints (YouTube Studio/TikTok), pruebas A/B de miniaturas, vistas por hora
+    por pieza y coste en horas/ROI por campaña.
 
 ## Limitaciones honestas de la v1.0
 

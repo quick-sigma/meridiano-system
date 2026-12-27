@@ -61,7 +61,7 @@ Transporte: **stdio** (JSON-RPC de MCP). El servidor no imprime nada en stdout f
 protocolo; los logs de FastMCP van a stderr. Carga SQLite/Git de forma perezosa en la
 primera herramienta que lo necesita (no bloquea el handshake).
 
-## 2. Herramientas expuestas (55)
+## 2. Herramientas expuestas (56)
 
 En OpenCode se muestran con el prefijo del servidor MCP (`meridiano-system_<tool>`; en Code
 Mode: `tools["meridiano-system"].<tool>`). Los nombres exactos pueden variar según la
@@ -128,6 +128,7 @@ versión de OpenCode: usa `overview` como primera llamada.
 | `get_scorecard(project_id, campaign_dir=None, rebuild=False)` | Devuelve el scorecard de la campaña (`meridiano.scorecard/1`): score 0–100 y banda, metas con estado, KPIs, alertas, snapshots, piezas, tráfico e informes. `campaign_dir` permite consultar otra campaña; `rebuild=True` regenera antes. |
 | `rebuild_scorecard(project_id, campaign_dir=None)` | Regenera `scorecard.json` desde `CAMPANA.md`, baseline, checkpoints e informes (conserva ediciones manuales) y lo versiona en Git local. |
 | `save_scorecard(project_id, manual=None, campaign_dir=None)` | Guarda ediciones manuales (`resumen`, `veredicto`, `accion_recomendada`, `goals {id: {target, weight, label}}`) y regenera; `manual={}` borra los overrides. |
+| `export_scorecard(project_id, format="pdf", campaign_dir=None, output_path=None, overwrite=False)` | Exporta el scorecard a **PDF** o **HTML** (por defecto en `Marketing/INFORMES/scorecard_EPxx_<fecha>.<ext>`), lo versiona en Git local y registra la actividad; `output_path` relativo se resuelve bajo la raíz del canal. El PNG del panel se exporta desde la UI. |
 | `list_reports(project_id, include_body=False)` | Lista evaluaciones/informes IA (sin cuerpo por defecto). |
 | `get_report(report_id)` | Informe completo con su Markdown. |
 | `save_report(project_id, title, kind="informe_ia", summary="", body="", report_date="", report_id=None)` | Crea o actualiza un informe. |
@@ -229,7 +230,7 @@ verifica: overview, proyectos, activos, búsqueda, edición de metadatos, lectur
 de documentos con auto-versionado y restauración, comentarios, bandeja, anotaciones,
 diseños visuales de guion (crear, adjuntar imagen, listar, resolver, reabrir y eliminar),
 scorecard de campaña (`list_campaigns`, `get_scorecard`, `rebuild_scorecard`,
-`save_scorecard`, `get_project.scorecard`), respuestas de audiencia, informes, cuentas,
+`save_scorecard`, `export_scorecard`, `get_project.scorecard`), respuestas de audiencia, informes, cuentas,
 memorias, identidad, Pedernal y exportación.
 `tests/test_script_designs.py` cubre anclaje/reanclaje de citas, adjuntos, bandeja y el
 flujo del editor de guion en modo offscreen. `tests/test_scorecard.py` y

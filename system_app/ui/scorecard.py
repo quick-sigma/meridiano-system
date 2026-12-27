@@ -10,10 +10,10 @@ import math
 import re
 from typing import Any, Callable
 
-from PyQt6.QtCore import QPointF, QRectF, QSize, Qt, QTimer, pyqtSignal
-from PyQt6.QtGui import QColor, QFont, QFontMetrics, QLinearGradient, QPainter, QPainterPath, QPen
+from PyQt6.QtCore import QBuffer, QByteArray, QIODevice, QPointF, QRectF, QSize, Qt, QTimer, pyqtSignal
+from PyQt6.QtGui import QAction, QColor, QFont, QFontMetrics, QLinearGradient, QPainter, QPainterPath, QPen
 from PyQt6.QtWidgets import (
-    QCheckBox, QComboBox, QFrame, QGridLayout, QHBoxLayout, QLabel, QLineEdit,
+    QCheckBox, QComboBox, QFrame, QGridLayout, QHBoxLayout, QLabel, QLineEdit, QMenu,
     QPlainTextEdit, QPushButton, QScrollArea, QSizePolicy, QVBoxLayout, QWidget,
 )
 
@@ -1437,8 +1437,9 @@ class ScorecardTab(QWidget):
         top.addStretch(1)
         self.btn_rebuild = make_button("Regenerar", "refresh", "outline", color=theme.MUTED, icon_size=14, on_click=self._on_rebuild)
         self.btn_edit = make_button("Editar", "pen", "outline", color=theme.AMBER_BRIGHT, icon_size=14, on_click=self._on_edit)
+        self.btn_export = make_button("Exportar", "download", "outline", color=theme.AMBER_BRIGHT, icon_size=14, on_click=self._on_export)
         self.btn_report = make_button("Abrir informe", "file", "primary", color="#1A1206", icon_size=14, on_click=self._on_open_report)
-        for b in (self.btn_rebuild, self.btn_edit, self.btn_report):
+        for b in (self.btn_rebuild, self.btn_edit, self.btn_export, self.btn_report):
             b.setStyleSheet(b.styleSheet() + " QPushButton { padding:6px 11px; font-size:11.5px; }")
             top.addWidget(b)
         root.addLayout(top)
@@ -1468,6 +1469,7 @@ class ScorecardTab(QWidget):
     def _set_buttons(self, has_data: bool, can_edit: bool | None = None) -> None:
         self.btn_rebuild.setEnabled(bool(self._campaigns) and not self._busy)
         self.btn_edit.setEnabled(bool(has_data) and not self._busy)
+        self.btn_export.setEnabled(bool(has_data) and not self._busy)
         self.btn_report.setEnabled(bool(has_data) and not self._busy)
 
     def _initial_load(self) -> None:
@@ -1788,6 +1790,62 @@ class ScorecardTab(QWidget):
             self._render(data)
             Toast.show(self, "Scorecard actualizado · cambio versionado en Git local")
             self.scorecardSaved.emit()
+
+    def _on_export(self) -> None:
+        if not self._data or not self._campaign:
+            return
+        menu = QMenu(self)
+        for label, handler in (
+            ("PNG del panel (.png)", self._export_png),
+            ("Informe PDF (.pdf)", lambda: self._export_report("pdf")),
+            ("Informe HTML (.html)", lambda: self._export_report("html")),
+        ):
+            act = QAction(label, menu)
+            act.triggered.connect(lambda _checked=False, h=handler: h())
+            menu.addAction(act)
+        menu.exec(self.btn_export.mapToGlobal(self.btn_export.rect().bottomLeft()))
+
+    def _export_png(self):
+        """Captura el panel completo del Scorecard y lo guarda/versiona como PNG."""
+        if not self._data or not self._campaign:
+            return None
+        try:
+            self.content.activate()
+            self.host.adjustSize()
+            pix = self.host.grab()
+            if pix.isNull():
+                raise RuntimeError("no se pudo capturar el panel")
+            ba = QByteArray()
+            buf = QBuffer(ba)
+            buf.open(QIODevice.OpenModeFlag.WriteOnly)
+            ok = pix.save(buf, "PNG")
+            buf.close()
+            if not ok:
+                raise RuntimeError("no se pudo codificar el PNG")
+            res = self.service.save_scorecard_png(
+                self._campaign.get("project_id", self.pid), bytes(ba),
+                campaign_dir=self._campaign.get("dir"),
+            )
+            Toast.show(self, f"PNG exportado · {res.get('rel_path') or res.get('path')}")
+            return res
+        except Exception as exc:
+            Toast.show(self, f"No se pudo exportar el PNG: {exc}", "error", 4500)
+            return None
+
+    def _export_report(self, fmt: str):
+        """Exporta el informe del Scorecard a PDF o HTML y lo versiona en Git local."""
+        if not self._data or not self._campaign:
+            return None
+        try:
+            res = self.service.export_scorecard(
+                self._campaign.get("project_id", self.pid), fmt=fmt,
+                campaign_dir=self._campaign.get("dir"),
+            )
+            Toast.show(self, f"{fmt.upper()} exportado · {res.get('rel_path') or res.get('path')}")
+            return res
+        except Exception as exc:
+            Toast.show(self, f"No se pudo exportar el {fmt.upper()}: {exc}", "error", 4500)
+            return None
 
     def _on_open_report(self) -> None:
         data = self._data or {}

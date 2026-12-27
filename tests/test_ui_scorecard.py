@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 import os
+from pathlib import Path
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
@@ -165,5 +166,35 @@ def test_scorecard_project_without_campaign_uses_placeholder(tmp_path, qapp):
     tab.combo.setCurrentIndex(1)
     qapp.processEvents()
     assert tab._data is not None and tab._data["campaign"]["episode"] == "EP01"
+    section.close()
+    qapp.processEvents()
+
+def test_scorecard_tab_exports_png_pdf_and_html(tmp_path, qapp):
+    from system_app.ui.marketing import MarketingSection
+
+    root, data, store, svc = _make_env(tmp_path)
+    project = store.get_project("ep01")
+    section = MarketingSection(svc, project)
+    section.resize(1120, 900)
+    section.show()
+    qapp.processEvents()
+    tab = section.scorecard
+    tab._reload_campaigns()
+    qapp.processEvents()
+    assert tab.btn_export.isEnabled()
+
+    rp = tab._export_png()
+    assert rp is not None and rp["format"] == "png" and rp["size"] > 5000
+    png_path = Path(rp["path"])
+    assert png_path.is_file() and png_path.read_bytes()[:8] == b"\x89PNG\r\n\x1a\n"
+    assert png_path.parent == root / "Marketing" / "INFORMES"
+
+    rpdf = tab._export_report("pdf")
+    assert rpdf is not None and rpdf["format"] == "pdf" and rpdf["size"] > 5000
+    assert Path(rpdf["path"]).read_bytes()[:5] == b"%PDF-"
+
+    rhtml = tab._export_report("html")
+    assert rhtml is not None and Path(rhtml["path"]).read_text(encoding="utf-8").startswith("<!DOCTYPE html>")
+
     section.close()
     qapp.processEvents()

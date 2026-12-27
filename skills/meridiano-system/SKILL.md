@@ -65,7 +65,7 @@ Instalación/verificación de MCP y skills: `System/scripts/install_opencode.py`
 | Diseños visuales de guion | `list_script_designs`, `get_script_design`, `add_script_design`, `update_script_design`, `resolve_script_design`, `reopen_script_design`, `delete_script_design`, `attach_script_design_media` |
 | Redes | `list_social_comments`, `add_social_comment`, `reply_social_comment(id, reply_body, mark_as)` |
 | Marketing | `list_reports`, `get_report`, `save_report`, `delete_report`, `list_accounts`, `save_account`, `delete_account` |
-| Scorecard de campaña | `list_campaigns`, `get_scorecard(project_id, campaign_dir=None, rebuild=False)`, `rebuild_scorecard`, `save_scorecard(project_id, manual)` |
+| Scorecard de campaña | `list_campaigns`, `get_scorecard(project_id, campaign_dir=None, rebuild=False)`, `rebuild_scorecard`, `save_scorecard(project_id, manual)`, `export_scorecard(project_id, format="pdf"\|"html")` |
 | Memoria | `list_memories`, `save_memory`, `delete_memory`, `get_identity`, `update_identity`, `get_mascot`, `update_mascot` |
 | Versiones Git | `snapshot_asset`, `list_versions`, `versioned_assets`, `restore_version` |
 | Edición manual | `update_asset_metadata`, `update_project`, `attach_pdf` |
@@ -108,6 +108,7 @@ Recursos MCP: `meridiano://inbox`, `meridiano://memoria`, `meridiano://overview`
 - `list_campaigns()` descubre las carpetas `Marketing/CAMPANA_EPxx_...`; `get_scorecard(project_id)` devuelve el score (0–100 y banda), metas con estado (`cumplida`, `en_ritmo`, `en_riesgo`, `no_cumplida`, `sin_datos`), KPIs, alertas, piezas, tráfico, snapshots e informes.
 - Si cambian los archivos de la campaña (`CAMPANA.md`, `baseline_*.json`, `resultados/*.json`), llama `rebuild_scorecard(project_id)`: regenera `scorecard.json`, lo versiona en Git local y **conserva** las ediciones manuales.
 - Si el director dicta resumen/veredicto/acción o corrige una meta o peso, usa `save_scorecard(project_id, manual)`; `manual={}` borra los overrides y vuelve a los valores automáticos.
+- Para entregar el scorecard como informe, usa `export_scorecard(project_id, format="pdf"\|"html")`: queda en `Marketing/INFORMES/` y versionado en Git local; el PNG del panel se exporta con el botón **Exportar** de la UI.
 - Los informes Markdown (`reports`, `INFORMES/*.md`) no se tocan: el scorecard los resume y enlaza. Si un dato falta, queda «sin dato»; no lo rellenes con estimaciones.
 - Detalle completo: `docs/MARKETING_SCORECARD.md`.
 

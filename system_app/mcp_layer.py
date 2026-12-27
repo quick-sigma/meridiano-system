@@ -876,6 +876,19 @@ def build_server(ctx: CanalContext | None = None, name: str = "meridiano-system"
                 "hint": "Se conserva el informe Markdown original; el scorecard solo resume y grafica."}
 
     @mcp.tool()
+    def export_scorecard(project_id: str, format: str = "pdf", campaign_dir: str | None = None,
+                         output_path: str | None = None, overwrite: bool = False) -> dict[str, Any]:
+        """Exporta el scorecard de la campaña como PDF o HTML y lo versiona en Git local.
+
+        format: 'pdf' (por defecto) o 'html'. Sin output_path se guarda en
+        Marketing/INFORMES/scorecard_<EPxx>_<fecha>.<ext>. Si output_path es relativo se
+        resuelve bajo la raíz del canal. El PNG del panel se exporta desde la UI.
+        """
+        _, svc = ctx.ensure()
+        return svc.export_scorecard(project_id, fmt=format, campaign_dir=campaign_dir,
+                                    output_path=output_path, overwrite=overwrite)
+
+    @mcp.tool()
     def list_accounts() -> dict[str, Any]:
         """Lista las cuentas conectadas del canal (YouTube, TikTok, Reddit...)."""
         _, _ = ctx.ensure()

@@ -58,7 +58,7 @@ async def _run_flow(canal: Path, data: Path, monkeypatch) -> None:
                          "save_memory", "update_identity", "write_document", "read_document",
                          "list_script_designs", "add_script_design", "resolve_script_design",
                          "attach_script_design_media", "list_campaigns", "get_scorecard",
-                         "rebuild_scorecard", "save_scorecard"):
+                         "rebuild_scorecard", "save_scorecard", "export_scorecard"):
                 assert name in tools, name
             assert len(tools) >= 54
 
@@ -242,6 +242,9 @@ async def _run_flow(canal: Path, data: Path, monkeypatch) -> None:
                 "project_id": "ep01", "manual": {"resumen": "Resumen guardado por MCP", "goals": {"ctr": {"target": 4.0}}}}))
             assert saved["scorecard"]["verdict"]["resumen"] == "Resumen guardado por MCP"
             assert {g["id"]: g for g in saved["scorecard"]["goals"]}["ctr"]["target"] == 4.0
+            exp_sc = _data(await session.call_tool("export_scorecard", {"project_id": "ep01", "format": "html"}))
+            assert exp_sc["format"] == "html" and exp_sc["versioned"] is True
+            assert Path(exp_sc["path"]).is_file() and "Marketing/INFORMES" in exp_sc["rel_path"]
             gp = _data(await session.call_tool("get_project", {"project_id": "ep01"}))
             assert gp["scorecard"]["score"]["value"] is not None and gp["campaign"]["project_id"] == "ep01"
             no_camp = await session.call_tool("get_scorecard", {"project_id": "ep99"})

@@ -1,6 +1,6 @@
 # Marketing Scorecard — resumen gráfico de campañas
 
-> **v1.5.** Capa de análisis sobre los archivos reales de cada campaña (`CAMPANA.md`,
+> **v1.5.1.** Capa de análisis sobre los archivos reales de cada campaña (`CAMPANA.md`,
 > `baseline_*.json`, `resultados/*.json` e informes). **No sustituye los informes
 > Markdown**: los resume, los grafica y los versiona en un `scorecard.json` por campaña.
 
@@ -268,6 +268,21 @@ Herramientas nuevas (total 55):
   en riesgo → si cambian los archivos, `rebuild_scorecard`; si el director dicta un
   veredicto o ajusta una meta, `save_scorecard`.
 
+## 7.1 Exportar el scorecard (v1.5.1)
+
+- **En la UI:** botón **Exportar** en la pestaña Scorecard → **PNG del panel** (captura del
+  panel completo), **Informe PDF** o **Informe HTML**. Se guardan por defecto en
+  `Marketing/INFORMES/scorecard_EPxx_<AAAAMMDD-HHMMSS>.{png,pdf,html}` y se versionan en Git local.
+- **Por MCP:** `export_scorecard(project_id, format="pdf"|"html", campaign_dir=None,
+  output_path=None, overwrite=False)`; el PNG se exporta desde la UI.
+- **Contenido del informe:** cabecera de campaña, score y banda, resumen/veredicto/acción,
+  metas con estado y peso, KPIs, alertas, piezas Shorts/TikTok, fuentes de tráfico y
+  checkpoints; al pie, esquema, nº de archivos fuente y límites. No inventa cifras ni
+  modifica los informes Markdown originales (`INFORMES/*.md`).
+- **Pruebas:** `test_scorecard.py` (9) cubre HTML/PDF/PNG, versionado y `overwrite`;
+  `test_ui_scorecard.py` (3) exporta PNG/PDF/HTML desde la pestaña; `test_mcp.py` prueba
+  `export_scorecard` por stdio.
+
 ## 8. Límites honestos
 
 - **Sin conexión a APIs:** las métricas deben existir en `baseline_*.json` o
@@ -287,14 +302,14 @@ Herramientas nuevas (total 55):
 
 ## 9. Pruebas
 
-- `tests/test_scorecard.py` (8 pruebas): parseo de metas de EP01–EP03, normalización de
+- `tests/test_scorecard.py` (9 pruebas): parseo de metas de EP01–EP03, normalización de
   snapshots heterogéneos, evaluación de metas/score/alertas/veredicto, aislamiento de
   informes por episodio, overrides manuales, campaña sin checkpoint, validación del
   esquema y persistencia en servicio + Git + bandeja + borrado de overrides.
-- `tests/test_ui_scorecard.py` (2 pruebas, `QT_QPA_PLATFORM=offscreen`): render del panel,
+- `tests/test_ui_scorecard.py` (3 pruebas, `QT_QPA_PLATFORM=offscreen`): render del panel,
   widgets gráficos, cambio de métrica/piezas, diálogo de edición, salto a informes y
   proyecto sin campaña con selector.
 - `tests/test_mcp.py`: flujo MCP real por stdio con `list_campaigns`, `get_scorecard`,
-  `rebuild_scorecard`, `save_scorecard` y `get_project.scorecard`.
+  `rebuild_scorecard`, `save_scorecard`, `export_scorecard` y `get_project.scorecard`.
 - Captura reproducible: `scripts/capture_screenshots.py --mode demo` genera
   `docs/capturas/17_marketing_scorecard.png`.
