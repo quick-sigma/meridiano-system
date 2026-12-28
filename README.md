@@ -7,7 +7,7 @@ con **Git local**. Diseñado por **Jaime Adolfo Crispi Torres** como proyecto de
 ![Inicio de MERIDIANO System](docs/capturas/01_inicio_proyectos.png)
 
 > **Diseño:** Jaime Adolfo Crispi Torres · **Implementación asistida:** OpenCode ·
-> **Versión:** 1.5.1 · Los prompts originales y su versión corregida/extendida están en
+> **Versión:** 1.5.2 · Los prompts originales y su versión corregida/extendida están en
 > [`docs/PROMPTS.md`](docs/PROMPTS.md).
 
 ---
@@ -53,6 +53,11 @@ se exporta a una **bandeja de texto plano** que OpenCode puede leer y ejecutar.
   el **PNG del panel**, un **informe PDF** o **HTML** en `Marketing/INFORMES/` (versionado en
   Git local) y tool MCP `export_scorecard`; el informe resume score, metas, KPIs, alertas,
   piezas, tráfico y checkpoints sin modificar los informes Markdown originales.
+- **Atajos y velocidad en la previsualización (v1.5.2):** clic en el video enfoca el
+  reproductor y habilita **Espacio** o **K** (play/pausa), **←/→ ±5 s**,
+  **Shift+←/→ ±30 s**, **J/L ±10 s**, **M** silenciar, **+/−** velocidad (0,5×–2×)
+  con indicador clicable para volver a 1× y **0** para 1×. La ayuda está en la línea bajo
+  el timeline y en el tooltip del reproductor.
 - **Rendimiento (v1.3):** sincronización en una sola transacción SQLite + `ffprobe` en
   paralelo, pestañas perezosas, formas de onda y pósters en hilos (`QThreadPool`),
   caché de envolventes y **binding de C** (`_native.c` → `_native.so`) para el cálculo de
@@ -257,7 +262,7 @@ con `.venv/bin/python scripts/build_native.py` (si no hay gcc, se usa el respald
 .venv/bin/python -m pytest
 ```
 
-46 pruebas cubren SQLite (CRUD, overrides persistentes, counts, versiones), Git local
+50 pruebas cubren SQLite (CRUD, overrides persistentes, counts, versiones), Git local
 (snapshot, restauración reversible, backup de cambios sin versionar, auto-versionado al
 guardar, PDF adjunto, rutas fuera del canal), parsers de indexación (sidecars TASL,
 tablas `FUENTES.md` heterogéneas, niveles, helpers), el flujo MCP completo por stdio

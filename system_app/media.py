@@ -13,7 +13,7 @@ from PyQt6.QtMultimedia import QAudioOutput, QMediaPlayer
 from PyQt6.QtMultimediaWidgets import QGraphicsVideoItem
 from PyQt6.QtWidgets import (
     QFrame, QGraphicsPixmapItem, QGraphicsScene, QGraphicsView, QHBoxLayout, QLabel,
-    QSizePolicy, QSlider, QVBoxLayout, QWidget,
+    QPushButton, QSizePolicy, QSlider, QVBoxLayout, QWidget,
 )
 
 from . import theme
@@ -544,6 +544,9 @@ class VideoPlayer(QFrame):
     errorOccurred = pyqtSignal(str)
     regionDrawn = pyqtSignal(dict)
     surfaceClicked = pyqtSignal()
+    RATE_MIN = 0.5
+    RATE_MAX = 2.0
+    RATE_STEP = 0.25
 
     def __init__(self, parent=None, show_controls: bool = True):
         super().__init__(parent)
@@ -554,12 +557,15 @@ class VideoPlayer(QFrame):
         self.player.setAudioOutput(self.audio)
         self.surface = VideoSurface(self)
         self.player.setVideoOutput(self.surface.videoItem())
+        self.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
+        self.setToolTip("Atajos del reproductor: Espacio/K, ←/→, Shift+←/→, J/L, M, +/−, 0")
         self.surface.regionDrawn.connect(self.regionDrawn.emit)
-        self.surface.clicked.connect(self.surfaceClicked.emit)
+        self.surface.clicked.connect(self._on_surface_clicked)
         self._duration_ms = 0
         self._dragging = False
         self._muted = False
         self._path = ""
+        self._rate = 1.0
         self._syncing_slider = False
 
         root = QVBoxLayout(self)
@@ -591,7 +597,15 @@ class VideoPlayer(QFrame):
         self.time_lbl.setMinimumWidth(92)
         self.time_lbl.setAlignment(Qt.AlignmentFlag.AlignCenter)
         cl.addWidget(self.time_lbl)
-        self.vol_btn = icon_button("volume", "Silenciar", theme.MUTED, 16, self.toggle_mute)
+        self.rate_btn = QPushButton("1×")
+        self.rate_btn.setFlat(True)
+        self.rate_btn.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.rate_btn.setFixedWidth(44)
+        self.rate_btn.setToolTip("Velocidad de reproducción ( + / − ) · clic para 1×")
+        self._update_rate_label()
+        self.rate_btn.clicked.connect(self.reset_playback_rate)
+        cl.addWidget(self.rate_btn)
+        self.vol_btn = icon_button("volume", "Silenciar (M)", theme.MUTED, 16, self.toggle_mute)
         cl.addWidget(self.vol_btn)
         self.fs_btn = icon_button("zoom", "Pantalla completa", theme.MUTED, 15, self.toggle_fullscreen)
         cl.addWidget(self.fs_btn)
@@ -670,8 +684,34 @@ class VideoPlayer(QFrame):
             return self._duration_ms / 1000.0
         return 0.0
 
+    def playback_rate(self) -> float:
+        return self._rate
+
     def set_playback_rate(self, rate: float) -> None:
-        self.player.setPlaybackRate(rate)
+        self._rate = round(max(self.RATE_MIN, min(self.RATE_MAX, float(rate))), 2)
+        self.player.setPlaybackRate(self._rate)
+        self._update_rate_label()
+
+    def reset_playback_rate(self) -> None:
+        self.set_playback_rate(1.0)
+
+    def nudge_playback_rate(self, direction: int) -> None:
+        step = self.RATE_STEP if direction > 0 else -self.RATE_STEP
+        self.set_playback_rate(self._rate + step)
+
+    def _update_rate_label(self) -> None:
+        if not hasattr(self, "rate_btn"):
+            return
+        self.rate_btn.setText(f"{self._rate:g}×")
+        color = theme.AMBER_BRIGHT if abs(self._rate - 1.0) > 1e-6 else theme.MUTED
+        self.rate_btn.setStyleSheet(
+            f"QPushButton {{ color:{color}; background:transparent; border:none; font-size:11px; font-weight:600; padding:2px 4px; }}"
+            f"QPushButton:hover {{ color:{theme.AMBER_BRIGHT}; }}"
+        )
+
+    def seek_relative(self, seconds: float) -> None:
+        self.set_position_seconds(self.current_seconds() + seconds)
+        self.positionChanged.emit(self.current_seconds())
 
     def set_volume(self, value: float) -> None:
         self.audio.setVolume(max(0.0, min(1.0, value)))
@@ -698,13 +738,52 @@ class VideoPlayer(QFrame):
                 win.showNormal()
         self._fullscreen = not self._fullscreen
 
+    def _on_surface_clicked(self) -> None:
+        self.setFocus(Qt.FocusReason.MouseFocusReason)
+        self.surfaceClicked.emit()
+
     def keyPressEvent(self, event) -> None:
-        if event.key() == Qt.Key.Key_Space:
+        key = event.key()
+        mods = event.modifiers()
+        if key == Qt.Key.Key_Space:
             self.toggle_play()
             event.accept()
             return
-        if self._fullscreen and event.key() == Qt.Key.Key_Escape:
+        if self._fullscreen and key == Qt.Key.Key_Escape:
             self.toggle_fullscreen()
+            event.accept()
+            return
+        if key in (Qt.Key.Key_Left, Qt.Key.Key_Right):
+            step = 30.0 if (mods & Qt.KeyboardModifier.ShiftModifier) else 5.0
+            self.seek_relative(-step if key == Qt.Key.Key_Left else step)
+            event.accept()
+            return
+        if key == Qt.Key.Key_J:
+            self.seek_relative(-10.0)
+            event.accept()
+            return
+        if key == Qt.Key.Key_L:
+            self.seek_relative(10.0)
+            event.accept()
+            return
+        if key == Qt.Key.Key_K:
+            self.toggle_play()
+            event.accept()
+            return
+        if key == Qt.Key.Key_M:
+            self.toggle_mute()
+            event.accept()
+            return
+        if key in (Qt.Key.Key_Plus, Qt.Key.Key_Equal):
+            self.nudge_playback_rate(+1)
+            event.accept()
+            return
+        if key in (Qt.Key.Key_Minus, Qt.Key.Key_Underscore):
+            self.nudge_playback_rate(-1)
+            event.accept()
+            return
+        if key == Qt.Key.Key_0:
+            self.reset_playback_rate()
             event.accept()
             return
         super().keyPressEvent(event)

@@ -266,7 +266,7 @@ class PreviewSection(QWidget):
         self.timeline.seekRequested.connect(self._seek_seconds)
         self.timeline.annotationClicked.connect(self._seek_annotation)
         left.addWidget(self.timeline)
-        hint = QLabel("Haz clic en el video para reproducir o pausar. Los marcadores del timeline representan anotaciones: haz clic en uno para ir a ese instante.")
+        hint = QLabel("Haz clic en el video para reproducir o pausar y usar los atajos: Espacio o K (play/pausa), ←/→ ±5 s, Shift+←/→ ±30 s, J/L ±10 s, M silenciar, +/− velocidad (0,5×–2×) y 0 para 1×. Los marcadores del timeline representan anotaciones: haz clic en uno para ir a ese instante.")
         hint.setStyleSheet(f"color:{theme.FAINT}; font-size:11px;")
         hint.setWordWrap(True)
         left.addWidget(hint)

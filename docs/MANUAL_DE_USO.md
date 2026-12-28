@@ -1,4 +1,4 @@
-# Manual de uso — MERIDIANO System v1.5.1
+# Manual de uso — MERIDIANO System v1.5.2
 
 ## 1. Instalación y arranque
 
@@ -204,7 +204,10 @@ Cinco pestañas, con **Scorecard** en primer lugar:
   disponible). «Elegir video…» permite cargar cualquier MP4/MOV/MKV/WebM/M4V; la elección
   se recuerda por proyecto. «Abrir carpeta» abre la carpeta del video.
 - **Reproductor:** play/pausa, barra de tiempo, tiempo actual/total, volumen, pantalla
-  completa. Clic en el video alterna reproducción.
+  completa y **velocidad** (0,5×–2×; el indicador vuelve a 1× al pulsarlo). Clic en el
+  video alterna reproducción y enfoca el reproductor para usar los atajos: **Espacio** o
+  **K** play/pausa, **←/→** ±5 s, **Shift+←/→** ±30 s, **J/L** ±10 s, **M** silenciar,
+  **+/−** velocidad y **0** para 1×.
 - **Timeline de anotaciones:** marcadores por color según tipo (corrección, visual, audio,
   ritmo, idea, elogio, otro); el marcador seleccionado se agranda con anillo ámbar. Clic en
   un marcador salta a su instante y lo selecciona; clic en la pista busca ese instante.

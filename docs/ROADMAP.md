@@ -1,5 +1,7 @@
 # Roadmap y límites conocidos
 
+> **v1.5.2 (atajos y velocidad en la previsualización):** reproductor con atajos de teclado (Espacio/K, ←/→ ±5 s, Shift+←/→ ±30 s, J/L ±10 s, M, +/− velocidad 0,5×–2× con indicador y 0 para 1×); **50 pruebas** en verde.
+>
 > **v1.5.1 (Scorecard exportable):** botón **Exportar** en la pestaña Scorecard (PNG del panel, PDF y HTML en `Marketing/INFORMES/`, versionados en Git local) + tool MCP `export_scorecard` (56 herramientas en total); 46 pruebas.
 >
 > **v1.5 (Marketing Scorecard):** pestaña Scorecard en Marketing con `scorecard.json` por campaña (`meridiano.scorecard/1`), score ponderado, metas con estado, referencias de industria, alertas, embudo, tendencia, piezas Shorts/TikTok, tráfico, línea de tiempo, comparador de campañas, edición manual persistente y 4 herramientas MCP nuevas (55 en total); 44 pruebas.
@@ -30,13 +32,15 @@ Completado y verificado:
 - **v1.5:** Marketing Scorecard con `scorecard.json` por campaña, visualizaciones
   propias, edición manual persistente y capa MCP ampliada a 55 herramientas.
 - **v1.5.1:** exportación del Scorecard a PNG/PDF/HTML desde la UI, PDF/HTML por MCP
-  (`export_scorecard`) y versionado en Git local; **56 herramientas MCP** y **46 pruebas** en verde.
-- 46 pruebas automatizadas y capturas reproducibles.
+  (`export_scorecard`) y versionado en Git local; **56 herramientas MCP** y 46 pruebas en verde.
+- **v1.5.2:** atajos de teclado y velocidades 0,5×–2× en la previsualización; **50 pruebas** en verde.
+- 50 pruebas automatizadas y capturas reproducibles.
 
 ## Próximos pasos sugeridos
 
-1. **Reproducción y edición de audio/video más rica:** atajos de teclado (espacio, flechas
-   ±1 s, J/K/L), velocidades de reproducción, captura de fotograma como miniatura de anotación.
+1. **Reproducción y edición de audio/video más rica:** ✅ atajos de teclado y velocidades
+   0,5×–2× (v1.5.2). Pendientes: salto fino ±1 s, captura de fotograma como miniatura de
+   anotación y edición de audio/video.
 2. **Versionado de assets grandes:** evaluar Git LFS o un backend content-addressed con
    umbral de tamaño, para que «Versionar todos los assets» sea práctico con videos de GB.
    Hoy Git guarda objetos completos y la interfaz avisa a partir de 150 MB.
