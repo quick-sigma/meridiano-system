@@ -1,5 +1,7 @@
 # MERIDIANO System
 
+[English](README.en.md) · [Portafolio](https://pyramidbuilder-portfolio.pyramidbuilder1.workers.dev/)
+
 **Estudio de escritorio para la producción de contenido del canal MERIDIANO.**
 Interfaz en **Python + PyQt6**, persistencia en **SQLite** y sistema de archivos versionado
 con **Git local**. Diseñado por **Jaime Adolfo Crispi Torres** como proyecto de portafolio.
