@@ -7,6 +7,7 @@ vista Markdown y el panel lateral permite alternar Diseños / Comentarios.
 """
 from __future__ import annotations
 
+import re
 from datetime import datetime
 from pathlib import Path
 from typing import Callable
@@ -34,6 +35,7 @@ from ..widgets import (
     ClickableFrame, ElidedLabel, MarkdownView, Toast, badge, clear_layout, eyebrow,
     friendly_date, icon_button, make_button,
 )
+from .script_audit import AuditPanel
 from .tabbar import TabBar
 from .versions import VersionHistoryDialog
 
@@ -979,7 +981,7 @@ class GuionEditor(QWidget):
         tab_holder = QWidget()
         th = QHBoxLayout(tab_holder)
         th.setContentsMargins(14, 0, 8, 0)
-        self.side_tabs = TabBar(["Diseños · 0", "Comentarios"])
+        self.side_tabs = TabBar(["Diseños · 0", "Auditoría", "Comentarios"])
         th.addWidget(self.side_tabs)
         sl.addWidget(tab_holder)
         self.comments = CommentsPanel(
@@ -991,15 +993,20 @@ class GuionEditor(QWidget):
             get_selection=self._get_selection, is_editing=lambda: self._editing,
             get_text=lambda: self.editor.toPlainText() if self._editing else self._current_text,
         )
+        self.audit_panel = AuditPanel(
+            self.service, self.project_id or "", self.rel_path,
+        )
         self.side_stack = QStackedWidget()
         self.side_stack.addWidget(self.design_panel)
+        self.side_stack.addWidget(self.audit_panel)
         self.side_stack.addWidget(self.comments)
         sl.addWidget(self.side_stack, 1)
         self.side_tabs.currentChanged.connect(self._on_side_tab)
-        self.side_tabs.set_current(1, emit=False)
-        self.side_stack.setCurrentIndex(1)
+        self.side_tabs.set_current(2, emit=False)
+        self.side_stack.setCurrentIndex(2)
         self.design_panel.designSelected.connect(self._on_design_selected)
         self.design_panel.designsChanged.connect(self._on_designs_changed)
+        self.audit_panel.locateRequested.connect(self._locate_from_audit)
         body.addWidget(side)
 
         self._shortcut = QShortcut(QKeySequence("Ctrl+Shift+D"), self)
@@ -1039,7 +1046,10 @@ class GuionEditor(QWidget):
 
     # ------------------------------------------------------- view / edit mode
     def _on_side_tab(self, index: int) -> None:
-        self.side_stack.setCurrentIndex(1 if index else 0)
+        idx = index if index in (0, 1, 2) else 0
+        self.side_stack.setCurrentIndex(idx)
+        if idx == 1:
+            self.audit_panel.ensure_audit()
 
     def _toggle_edit(self) -> None:
         if self._editing:
@@ -1099,6 +1109,7 @@ class GuionEditor(QWidget):
         self.editor.document().setModified(False)
         self._exit_edit_to_view()
         self.reload()
+        self.audit_panel.mark_stale()
         Toast.show(self, "Guion guardado · versión anterior registrada en Git")
         self.saved.emit(self.rel_path)
         if self.on_saved:
@@ -1234,6 +1245,77 @@ class GuionEditor(QWidget):
         _repolish(self.edit_btn)
         self.editor.setExtraSelections([])
         self.reload()
+        self.audit_panel.mark_stale()
         self.restored.emit(self.rel_path)
         if self.on_saved:
             self.on_saved(self.rel_path)
+
+    # ------------------------------------------------- auditoría -> guion
+    def _locate_from_audit(self, beat_id: str, quote: str = "") -> str:
+        """Selecciona el fragmento del guion correspondiente a un hallazgo del panel Auditoría.
+
+        Resolución sobre el Markdown crudo del editor:
+        1. Localiza el bloque del beat por su encabezado «### Beat <id>».
+        2. Busca la cita dentro del bloque (tolera marcas Markdown inline y espacios).
+        3. Si la cita ya no coincide (guion editado a mano), selecciona el encabezado del beat
+           más cercano y avisa. Si ni el beat existe, busca la cita globalmente o avisa.
+        Devuelve "exact" | "beat" | "not_found" (útil para pruebas).
+        """
+        if not self._editing:
+            self._toggle_edit()
+        text = self.editor.toPlainText()
+        quote = (quote or "").strip()
+        if quote.endswith("…"):
+            quote = quote[:-1].rstrip()
+        heading_re = re.compile(r"^###\s+Beat\s+" + re.escape(beat_id) + r"\b.*$", re.M)
+        hmatch = heading_re.search(text)
+        if hmatch:
+            start = hmatch.start()
+            rest = text[hmatch.end():]
+            next_heading = re.search(r"^#{2,3}\s+", rest, re.M)
+            end = hmatch.end() + next_heading.start() if next_heading else len(text)
+            span = self._find_quote_span(text, quote, start, end) if quote else None
+            if span is not None:
+                self._select_span(span[0], span[1])
+                return "exact"
+            # Respaldo limpio: enfocar el beat más cercano (encabezado) y avisar.
+            self._select_span(hmatch.start(), hmatch.end())
+            Toast.show(self, f"El texto del beat {beat_id} cambió respecto a la auditoría; se enfocó el beat.", "info", 3600)
+            return "beat"
+        # Sin encabezado del beat: último recurso, buscar la cita en todo el guion.
+        if quote:
+            span = self._find_quote_span(text, quote, 0, len(text))
+            if span is not None:
+                self._select_span(span[0], span[1])
+                Toast.show(self, f"No se encontró el encabezado del beat {beat_id}; se localizó la cita.", "info", 3600)
+                return "exact"
+        Toast.show(self, f"No se encontró el beat {beat_id} en el guion actual; puede haber cambiado.", "info", 3600)
+        return "not_found"
+
+    @staticmethod
+    def _find_quote_span(text: str, quote: str, start: int, end: int) -> tuple[int, int] | None:
+        """Busca una cita tolerando espacios y marcas Markdown inline (**, *, _, `)."""
+        if not quote:
+            return None
+        seg = text[start:end]
+        pos = seg.find(quote)
+        if pos >= 0:
+            return start + pos, start + pos + len(quote)
+        tokens = [re.escape(tok) for tok in quote.split() if tok]
+        if not tokens:
+            return None
+        pattern = r"[\s*_`]+".join(tokens)
+        m = re.search(pattern, seg)
+        if m is None:
+            m = re.search(pattern, seg, re.IGNORECASE)
+        if m is None:
+            return None
+        return start + m.start(), start + m.end()
+
+    def _select_span(self, start: int, end: int) -> None:
+        cur = QTextCursor(self.editor.document())
+        cur.setPosition(max(0, min(start, len(self.editor.toPlainText()))))
+        cur.setPosition(max(start, min(end, len(self.editor.toPlainText()))), QTextCursor.MoveMode.KeepAnchor)
+        self.editor.setTextCursor(cur)
+        self.editor.ensureCursorVisible()
+        self._update_highlights()

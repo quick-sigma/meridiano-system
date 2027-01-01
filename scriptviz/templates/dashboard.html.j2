@@ -1,0 +1,454 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ page_title }}</title>
+<style>
+:root{--bg:#0e1318;--panel:#151d26;--panel2:#1b2531;--line:#2a3948;--text:#e8eef4;--muted:#8fa3b5;--faint:#5f7488;--amber:#f4a63a;--crit:#ff5d5d;--warn:#f4c542;--info:#58a6ff;--green:#54d18c;--violet:#b98cff}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:13.5px/1.45 -apple-system,"Segoe UI",Roboto,DejaVu Sans,sans-serif}
+header{position:sticky;top:0;z-index:10;background:linear-gradient(180deg,#111923 0%,#0e1318 100%);border-bottom:1px solid var(--line);padding:12px 20px}
+.hrow{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
+h1{font-size:17px;margin:0;font-weight:650}.sub{color:var(--muted);font-size:11.5px}
+.score-pill{display:flex;gap:12px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:8px 14px}
+.score-num{font-size:26px;font-weight:750;color:var(--amber)}.band{font-size:11px;text-transform:uppercase;letter-spacing:.6px;color:var(--muted)}
+.badge{display:inline-block;border-radius:999px;padding:1px 8px;font-size:10.5px;font-weight:700;letter-spacing:.3px;border:1px solid transparent;white-space:nowrap}
+.b-CRIT{background:rgba(255,93,93,.15);color:#ff8a8a;border-color:rgba(255,93,93,.35)}
+.b-WARN{background:rgba(244,197,66,.14);color:#f4d06a;border-color:rgba(244,197,66,.35)}
+.b-INFO{background:rgba(88,166,255,.14);color:#8fc1ff;border-color:rgba(88,166,255,.35)}
+.b-muted{background:rgba(143,163,181,.12);color:var(--muted);border-color:var(--line)}
+.b-green{background:rgba(84,209,140,.14);color:#7fe0aa;border-color:rgba(84,209,140,.35)}
+.b-amber{background:rgba(244,166,58,.14);color:#ffc46b;border-color:rgba(244,166,58,.35)}
+.b-violet{background:rgba(185,140,255,.14);color:#d0b3ff;border-color:rgba(185,140,255,.35)}
+nav{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+nav button,.btn{background:var(--panel);color:var(--muted);border:1px solid var(--line);border-radius:9px;padding:6px 11px;font-size:12px;cursor:pointer;font-weight:600}
+nav button.active{background:rgba(244,166,58,.16);color:#ffd28f;border-color:rgba(244,166,58,.55)}
+.btn:hover,nav button:hover{border-color:var(--amber);color:var(--text)}
+.btn.quick-crit{border-color:rgba(255,93,93,.5);color:#ff9c9c}.btn.quick-unmatched{border-color:rgba(185,140,255,.5);color:#d0b3ff}
+main{padding:16px 20px 60px;max-width:1500px;margin:0 auto}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:12px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:10px}
+.k{color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.5px}
+.big{font-size:24px;font-weight:700}
+.bar{height:7px;border-radius:99px;background:#0c1218;border:1px solid var(--line);overflow:hidden;margin:6px 0}
+.bar i{display:block;height:100%;background:var(--amber)}
+table{width:100%;border-collapse:collapse;font-size:12.5px}th,td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
+th{color:var(--muted);font-weight:600;font-size:11px;text-transform:uppercase;letter-spacing:.4px;position:sticky;top:0;background:var(--panel)}
+tr:hover td{background:rgba(255,255,255,.02)}
+code,.mono{font-family:ui-monospace,"DejaVu Sans Mono",Consolas,monospace;font-size:11.5px}
+.controls{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px}
+select,input[type=search]{background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:5px 8px;font-size:12px}
+label.chk{display:inline-flex;gap:4px;align-items:center;font-size:12px;color:var(--muted);background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:3px 8px;cursor:pointer}
+.muted{color:var(--muted)}.small{font-size:11.5px}.right{text-align:right}
+.pager{display:flex;gap:8px;align-items:center;margin:10px 0;flex-wrap:wrap}
+pre{white-space:pre-wrap;word-break:break-word;background:#0b1016;border:1px solid var(--line);border-radius:8px;padding:8px;font-size:11px;max-height:260px;overflow:auto}
+details{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:6px 10px;margin:6px 0}summary{cursor:pointer;font-weight:600}
+.tl-row{display:grid;grid-template-columns:92px 1fr 170px;gap:8px;align-items:center;margin:3px 0;font-size:11.5px}
+.tl-track{position:relative;height:14px;background:#0b1016;border:1px solid var(--line);border-radius:4px;overflow:hidden}
+.tl-fill{height:100%;border-radius:3px}
+.tl-line{position:absolute;top:0;bottom:0;width:1px;background:rgba(255,255,255,.55)}
+.tl-line.avg{background:var(--amber);width:2px}
+.lbl-ficha{background:#58a6ff}.lbl-historia{background:#b98cff}.lbl-ejemplo_cotidiano{background:#54d18c}.lbl-transicion_meta{background:#f4c542}.lbl-concepto{background:#f4a63a}
+.legend{display:flex;flex-wrap:wrap;gap:10px;margin:8px 0;font-size:11.5px;color:var(--muted)}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px}
+.empty{color:var(--faint);padding:18px;text-align:center;border:1px dashed var(--line);border-radius:10px}
+h2{font-size:15px;margin:4px 0 10px}h3{font-size:13px;margin:12px 0 6px;color:var(--amber)}
+a{color:var(--amber)}
+.heat{width:44px;text-align:center;font-variant-numeric:tabular-nums}
+.hbar{display:flex;gap:4px;align-items:flex-end;height:90px;margin:8px 0}
+.hbar .hb{flex:1;background:var(--info);border-radius:3px 3px 0 0;min-height:2px;position:relative}
+.hbar .hb span{position:absolute;bottom:-16px;left:0;right:0;text-align:center;font-size:9.5px;color:var(--muted)}
+.pad{padding-bottom:18px}
+</style>
+</head>
+<body>
+<header>
+  <div class="hrow">
+    <div>
+      <h1 id="doc-title">{{ title }} <span class="sub">· scriptviz {{ tool_version }}</span></h1>
+      <div class="sub" id="doc-meta"></div>
+    </div>
+    <div class="score-pill">
+      <div><div class="score-num" id="hdr-score">—</div><div class="band" id="hdr-band">—</div></div>
+      <div class="small" id="hdr-counts"></div>
+    </div>
+    <div class="controls" style="margin:0">
+      <button class="btn quick-crit" onclick="SV.onlyCrit()">Solo CRIT</button>
+      <button class="btn quick-unmatched" onclick="SV.topUnmatched()">Top UNMATCHED</button>
+      <button class="btn" onclick="SV.resetFilters()">Reiniciar filtros</button>
+    </div>
+  </div>
+  <nav id="tabs"></nav>
+</header>
+<main>
+  <div id="view"></div>
+</main>
+<script id="audit-data" type="application/json">{{ report_json | safe }}</script>
+<script>
+(function(){
+  "use strict";
+  var DATA = JSON.parse(document.getElementById("audit-data").textContent);
+  var SC = DATA.scorecard || {};
+  var DIMS = Object.keys(SC.subindices || {});
+  var SEVS = ["CRIT","WARN","INFO"];
+  var SEV_RANK = {CRIT:3, WARN:2, INFO:1};
+  var LABELS = ["concepto","ejemplo_cotidiano","historia","ficha","transicion_meta"];
+  var TABS = [
+    ["scorecard","Scorecard & Gate"],
+    ["findings","Hallazgos"],
+    ["timeline","Timeline de ritmo"],
+    ["scouting","Esqueleto"],
+    ["claims","Cola de verificación"],
+    ["graph","Grafo y dispersión"]
+  ];
+  var state = {
+    view: "scorecard",
+    sev: {CRIT:true, WARN:true, INFO:true},
+    dim: "all", rule: "all", chapter: "all", q: "", groupBy: "none", page: 1, pageSize: 25,
+    claimType: "all", claimStatus: "all", claimRisk: "all", claimPage: 1,
+    scoutChapter: "all", term: null
+  };
+  var beats = DATA.beats || [];
+  var findings = DATA.findings || [];
+  var claims = (DATA.claims && DATA.claims.claims) || [];
+  var beatById = {};
+  beats.forEach(function(b){ beatById[b.id] = b; });
+  var beatAlert = {};
+  findings.forEach(function(f){
+    if(!beatAlert[f.beat_id]) beatAlert[f.beat_id] = {CRIT:0,WARN:0,INFO:0,rules:{}};
+    beatAlert[f.beat_id][f.severity] = (beatAlert[f.beat_id][f.severity] || 0) + 1;
+    beatAlert[f.beat_id].rules[f.rule_id] = (beatAlert[f.beat_id].rules[f.rule_id] || 0) + 1;
+  });
+  var chapterIds = [];
+  beats.forEach(function(b){ if(chapterIds.indexOf(b.chapter_id) < 0) chapterIds.push(b.chapter_id); });
+  var ruleIds = [];
+  findings.forEach(function(f){ if(ruleIds.indexOf(f.rule_id) < 0) ruleIds.push(f.rule_id); });
+  ruleIds.sort();
+  if(DATA.dispersion && DATA.dispersion.terms && DATA.dispersion.terms.length) state.term = DATA.dispersion.terms[0].lemma;
+
+  function esc(v){
+    if(v === null || v === undefined) return "";
+    return String(v).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;");
+  }
+  function fmt(v, d){
+    if(v === null || v === undefined || isNaN(v)) return "—";
+    if(typeof v === "number") return v.toFixed(d === undefined ? 1 : d);
+    return String(v);
+  }
+  function pct(v, max){ if(!max) return 0; return Math.max(0, Math.min(100, 100 * v / max)); }
+  function sevBadge(s){ return '<span class="badge b-' + esc(s) + '">' + esc(s) + '</span>'; }
+  function stateBadge(s){
+    var cls = s === "UNMATCHED" ? "b-CRIT" : (s === "MATCHED_CANDIDATE" ? "b-green" : "b-muted");
+    return '<span class="badge ' + cls + '">' + esc(s) + '</span>';
+  }
+  function bySeverity(a, b){ return (SEV_RANK[b.severity]||0) - (SEV_RANK[a.severity]||0); }
+
+  function renderHeader(){
+    document.getElementById("doc-meta").textContent =
+      (DATA.metadata.title || "") + (DATA.metadata.episode ? " · " + DATA.metadata.episode : "") +
+      " · " + DATA.metadata.n_beats + " beats · " + DATA.metadata.total_words + " palabras · fingerprint " +
+      (DATA.fingerprint || "").slice(0, 12) + "…";
+    document.getElementById("hdr-score").textContent = fmt(SC.global, 1);
+    document.getElementById("hdr-band").textContent = "banda " + (SC.band || "—");
+    var c = SC.counts || {};
+    document.getElementById("hdr-counts").innerHTML =
+      sevBadge("CRIT") + " " + (c.CRIT||0) + " &nbsp; " + sevBadge("WARN") + " " + (c.WARN||0) +
+      " &nbsp; " + sevBadge("INFO") + " " + (c.INFO||0) +
+      '<div class="muted small" style="margin-top:4px">claims: ' + ((DATA.claims && DATA.claims.claims) ? DATA.claims.claims.length : 0) + "</div>";
+    var nav = document.getElementById("tabs");
+    nav.innerHTML = TABS.map(function(t){
+      return '<button class="' + (state.view === t[0] ? "active" : "") + '" onclick="SV.setView(\'' + t[0] + '\')">' + esc(t[1]) + "</button>";
+    }).join("");
+  }
+
+  // ------------------------------------------------------------- SCORECARD
+  function breakdownLine(item){
+    var rid = item.rule_id || item.metric || "?";
+    var txt = "<code>" + esc(rid) + "</code>";
+    if(item.count !== undefined) txt += " · " + item.count;
+    if(item.unit_penalty !== undefined) txt += " × " + fmt(item.unit_penalty, 2);
+    if(item.points !== undefined && item.points !== null) txt += " · −" + fmt(item.points, 2) + " pts";
+    if(item.items && item.items.length) txt += ' <span class="muted">(' + esc(item.items.slice(0,4).join(", ")) + (item.items.length > 4 ? "…" : "") + ")</span>";
+    return "<li>" + txt + " <details style='display:inline-block;margin:0;padding:0 6px'><summary style='display:inline'>datos</summary><pre>" + esc(JSON.stringify(item, null, 2)) + "</pre></details></li>";
+  }
+  function renderScorecard(){
+    var h = "";
+    var caps = SC.caps_applied || [];
+    h += '<div class="card"><div class="grid">';
+    h += '<div><div class="k">Score global</div><div class="big">' + fmt(SC.global, 1) + '</div><div class="muted small">banda: ' + esc(SC.band) + ' · calculado: ' + fmt(SC.computed_global, 1) + '</div></div>';
+    h += '<div><div class="k">Conteo bruto</div><div>' + sevBadge("CRIT") + ' ' + ((SC.counts||{}).CRIT||0) + ' &nbsp; ' + sevBadge("WARN") + ' ' + ((SC.counts||{}).WARN||0) + ' &nbsp; ' + sevBadge("INFO") + ' ' + ((SC.counts||{}).INFO||0) + '</div><div class="muted small">hallazgos del linter</div></div>';
+    h += '<div><div class="k">Claims</div><div class="small">total ' + ((SC.claims_summary||{}).total||0) + ' · matched ' + ((SC.claims_summary||{}).matched_candidate||0) + ' · unmatched ' + ((SC.claims_summary||{}).unmatched||0) + '</div><div class="muted small">' + ((DATA.claims||{}).sources_provided ? "fuentes presentes" : "sin fuentes (verifiability N/A)") + '</div></div>';
+    h += '<div><div class="k">Gate</div><div class="small">' + (caps.length ? caps.map(function(c){ return esc(c.reason) + " → techo " + c.cap + (c.reduced ? " (redujo)" : " (no redujo)"); }).join("<br>") : "Sin techos activados") + '</div><div class="muted small">na: ' + esc((SC.na_dimensions||[]).join(", ") || "ninguna") + '</div></div>';
+    h += '</div></div>';
+    h += '<h2>Subíndices</h2><div class="grid">';
+    DIMS.forEach(function(d){
+      var s = SC.subindices[d];
+      var score = s.score === null || s.score === undefined ? null : s.score;
+      h += '<div class="card">';
+      h += '<div class="k">' + esc(d) + '</div>';
+      h += '<div class="big">' + (score === null ? "N/A" : fmt(score, 1)) + ' <span class="small muted">/ 100</span></div>';
+      h += '<div class="bar"><i style="width:' + (score === null ? 0 : pct(score, 100)) + '%;background:' + (score === null ? "#5f7488" : (score >= 85 ? "var(--green)" : (score >= 70 ? "var(--amber)" : (score >= 50 ? "#e08e3a" : "var(--crit)")))) + '"></i></div>';
+      h += '<div class="small muted">peso ' + fmt(s.weight, 2) + ' · usado ' + fmt(s.weight_used, 3) + ' · deducción ' + (s.deduction === null || s.deduction === undefined ? "—" : "−" + fmt(s.deduction, 1)) + '</div>';
+      if(s.status === "na") h += '<div class="small" style="color:#f4d06a">' + esc(s.reason || "N/A") + '</div>';
+      if(s.formula) h += '<div class="small muted" style="margin-top:4px">' + esc(s.formula) + '</div>';
+      var bd = s.breakdown || [];
+      if(bd.length){ h += '<ul class="small" style="margin:6px 0 0;padding-left:16px">' + bd.map(breakdownLine).join("") + '</ul>'; }
+      if(s.counts) h += '<div class="small muted">CRIT ' + s.counts.CRIT + ' · WARN ' + s.counts.WARN + ' · INFO ' + s.counts.INFO + '</div>';
+      h += '</div>';
+    });
+    h += '</div>';
+    if(caps.length){
+      h += '<div class="card"><h3>Techos aplicados</h3>' + caps.map(function(c){
+        return '<div class="small">' + esc(c.reason) + ' · techo ' + c.cap + ' · antes ' + fmt(c.computed_before_cap, 2) + ' → después ' + fmt(c.after_cap, 2) + ' · ' + (c.reduced ? "redujo el score" : "sin efecto") + '</div>';
+      }).join("") + '</div>';
+    }
+    return h;
+  }
+
+  // ------------------------------------------------------------- FINDINGS
+  function filteredFindings(){
+    var q = state.q.trim().toLowerCase();
+    return findings.filter(function(f){
+      if(!state.sev[f.severity]) return false;
+      if(state.dim !== "all" && f.dimension !== state.dim) return false;
+      if(state.rule !== "all" && f.rule_id !== state.rule) return false;
+      if(state.chapter !== "all" && f.chapter_id !== state.chapter) return false;
+      if(q){
+        var hay = (f.beat_id + " " + f.rule_id + " " + f.dimension + " " + f.quote + " " + f.evidence).toLowerCase();
+        if(hay.indexOf(q) < 0) return false;
+      }
+      return true;
+    });
+  }
+  function findingRow(f){
+    var b = beatById[f.beat_id];
+    return '<tr><td>' + sevBadge(f.severity) + '</td><td><code>' + esc(f.rule_id) + '</code><div class="small muted">' + esc(f.dimension) + '</div></td>' +
+      '<td><code>' + esc(f.beat_id) + '</code>' + (b ? '<div class="small muted">' + esc(b.chapter_id) + '</div>' : '') + '</td>' +
+      '<td>' + esc(f.evidence) + '<div class="small muted">' + esc(f.quote || "") + '</div></td>' +
+      '<td class="small">' + esc(f.action_hint || "") + '</td></tr>';
+  }
+  function pageSlice(arr, page, size){
+    var start = (page - 1) * size;
+    return { start: start, items: arr.slice(start, start + size), total: arr.length };
+  }
+  function pagerHtml(page, total, size){
+    var pages = Math.max(1, Math.ceil(total / size));
+    return '<div class="pager"><button class="btn" ' + (page <= 1 ? "disabled" : "") + ' onclick="SV.findPage(' + (page - 1) + ')">← Anterior</button>' +
+      '<span class="small muted">Página ' + page + ' de ' + pages + ' · ' + total + ' resultados</span>' +
+      '<button class="btn" ' + (page >= pages ? "disabled" : "") + ' onclick="SV.findPage(' + (page + 1) + ')">Siguiente →</button></div>';
+  }
+  function renderFindingsShell(){
+    var c = SC.counts || {};
+    var h = '<div class="card"><div class="controls">';
+    SEVS.forEach(function(s){
+      h += '<label class="chk"><input type="checkbox" ' + (state.sev[s] ? "checked" : "") + ' onchange="SV.toggleSev(\'' + s + '\', this.checked)">' + sevBadge(s) + ' ' + (c[s]||0) + '</label>';
+    });
+    h += '<select onchange="SV.setFilter(\'dim\', this.value)"><option value="all">Toda dimensión</option>' + DIMS.map(function(d){ return '<option value="' + esc(d) + '"' + (state.dim===d?" selected":"") + '>' + esc(d) + '</option>'; }).join("") + '</select>';
+    h += '<select onchange="SV.setFilter(\'rule\', this.value)"><option value="all">Toda regla</option>' + ruleIds.map(function(r){ return '<option value="' + esc(r) + '"' + (state.rule===r?" selected":"") + '>' + esc(r) + '</option>'; }).join("") + '</select>';
+    h += '<select onchange="SV.setFilter(\'chapter\', this.value)"><option value="all">Todo capítulo</option>' + chapterIds.map(function(cid){ return '<option value="' + esc(cid) + '"' + (state.chapter===cid?" selected":"") + '>' + esc(cid) + '</option>'; }).join("") + '</select>';
+    h += '<select onchange="SV.setFilter(\'groupBy\', this.value)"><option value="none"' + (state.groupBy==="none"?" selected":"") + '>Sin agrupar</option><option value="rule_id"' + (state.groupBy==="rule_id"?" selected":"") + '>Agrupar por regla</option><option value="beat_id"' + (state.groupBy==="beat_id"?" selected":"") + '>Agrupar por beat</option></select>';
+    h += '<input type="search" placeholder="Buscar beat, regla, cita…" value="' + esc(state.q) + '" oninput="SV.setQuery(this.value)">';
+    h += '<select onchange="SV.setPageSize(this.value)">' + [25,50,100].map(function(n){ return '<option value="' + n + '"' + (state.pageSize===n?" selected":"") + '>' + n + ' / página</option>'; }).join("") + '</select>';
+    h += '</div><div id="findings-results"></div></div>';
+    return h;
+  }
+  function renderFindingsResults(){
+    var host = document.getElementById("findings-results");
+    if(!host) return;
+    var list = filteredFindings();
+    var h = "";
+    if(!list.length){ host.innerHTML = '<div class="empty">Sin hallazgos con estos filtros.</div>'; return; }
+    if(state.groupBy !== "none"){
+      var groups = {};
+      list.forEach(function(f){ var k = f[state.groupBy]; if(!groups[k]) groups[k] = []; groups[k].push(f); });
+      var keys = Object.keys(groups).sort(function(a,b){ return groups[b].length - groups[a].length || (a < b ? -1 : 1); });
+      var pg = pageSlice(keys, state.page, state.pageSize);
+      pg.items.forEach(function(k){
+        var items = groups[k].slice().sort(bySeverity);
+        var counts = {CRIT:0,WARN:0,INFO:0};
+        items.forEach(function(f){ counts[f.severity]++; });
+        h += '<details><summary><code>' + esc(k) + '</code> · ' + items.length + ' hallazgos · ' + sevBadge("CRIT") + ' ' + counts.CRIT + ' ' + sevBadge("WARN") + ' ' + counts.WARN + ' ' + sevBadge("INFO") + ' ' + counts.INFO + '</summary>';
+        h += '<table><thead><tr><th>Sev</th><th>Regla</th><th>Beat</th><th>Evidencia / cita</th><th>Sugerencia</th></tr></thead><tbody>' + items.slice(0, 20).map(findingRow).join("") + '</tbody></table>';
+        if(items.length > 20) h += '<div class="small muted">Mostrando 20 de ' + items.length + ' (afina los filtros para ver el resto).</div>';
+        h += '</details>';
+      });
+      h += pagerHtml(state.page, keys.length, state.pageSize);
+      host.innerHTML = h;
+      return;
+    }
+    var pg2 = pageSlice(list, state.page, state.pageSize);
+    h += pagerHtml(state.page, pg2.total, state.pageSize);
+    h += '<table><thead><tr><th>Sev</th><th>Regla</th><th>Beat</th><th>Evidencia / cita</th><th>Sugerencia</th></tr></thead><tbody>' + pg2.items.map(findingRow).join("") + '</tbody></table>';
+    h += pagerHtml(state.page, pg2.total, state.pageSize);
+    host.innerHTML = h;
+  }
+
+  // ------------------------------------------------------------- TIMELINE
+  function renderTimeline(){
+    if(!beats.length) return '<div class="empty">Sin beats.</div>';
+    var maxW = 0, sumW = 0;
+    beats.forEach(function(b){ maxW = Math.max(maxW, b.word_count_actual || 0); sumW += (b.word_count_actual || 0); });
+    var avg = sumW / beats.length;
+    var warn = 220;
+    var h = '<div class="card"><h2>Timeline de ritmo</h2><div class="legend">';
+    LABELS.forEach(function(l){ h += '<span><i class="lbl-' + l + '"></i>' + l + '</span>'; });
+    h += '<span>· línea naranja = media (' + fmt(avg, 0) + ' palabras) · línea blanca = umbral ' + warn + ' palabras</span></div>';
+    h += '<div class="small muted" style="margin-bottom:6px">Ancho de barra proporcional a palabras del beat (máx. ' + maxW + ').</div>';
+    beats.forEach(function(b){
+      var w = b.word_count_actual || 0;
+      var label = b.label || "concepto";
+      var a = beatAlert[b.id] || {};
+      h += '<div class="tl-row" title="' + esc(b.id + " · " + w + " palabras · " + label + (b.duration_s ? " · " + b.duration_s + " s" : "")) + '">';
+      h += '<span><code>' + esc(b.id) + '</code></span>';
+      h += '<div class="tl-track"><div class="tl-fill lbl-' + esc(label) + '" style="width:' + pct(w, maxW) + '%"></div>';
+      h += '<div class="tl-line avg" style="left:' + pct(avg, maxW) + '%"></div>';
+      if(maxW > warn) h += '<div class="tl-line" style="left:' + pct(warn, maxW) + '%"></div>';
+      h += '</div>';
+      h += '<span class="small">' + w + ' pal · ' + esc(label) + (a.CRIT ? ' · <span class="badge b-CRIT">' + a.CRIT + '</span>' : '') + (a.WARN ? ' · <span class="badge b-WARN">' + a.WARN + '</span>' : '') + '</span>';
+      h += '</div>';
+    });
+    h += '</div>';
+    return h;
+  }
+
+  // ------------------------------------------------------------- SCOUTING
+  function renderScouting(){
+    var h = '<div class="card"><div class="controls"><select onchange="SV.setScoutChapter(this.value)"><option value="all">Todos los capítulos</option>' +
+      chapterIds.map(function(cid){ return '<option value="' + esc(cid) + '"' + (state.scoutChapter===cid?" selected":"") + '>' + esc(cid) + '</option>'; }).join("") +
+      '</select><span class="small muted">Esqueleto de beats: función, primera/última oración y alertas.</span></div>';
+    h += '<table><thead><tr><th>Beat</th><th>Palabras</th><th>Función</th><th>1ª oración</th><th>Última oración</th><th>Alertas</th></tr></thead><tbody>';
+    beats.filter(function(b){ return state.scoutChapter === "all" || b.chapter_id === state.scoutChapter; }).forEach(function(b){
+      var a = beatAlert[b.id] || {};
+      var badges = "";
+      SEVS.forEach(function(s){ if(a[s]) badges += '<span class="badge b-' + s + '" title="' + esc(Object.keys(a.rules||{}).join(", ")) + '">' + s + ' ' + a[s] + '</span> '; });
+      badges += '<button class="btn" style="padding:2px 6px;font-size:10.5px" onclick="SV.gotoBeatAlerts(\'' + esc(b.id) + '\')">ver</button>';
+      h += '<tr><td><code>' + esc(b.id) + '</code><div class="small muted">' + esc(b.chapter_id) + '</div></td><td>' + (b.word_count_actual||0) + '</td>' +
+        '<td><span class="badge b-amber">' + esc(b.label || "—") + '</span>' + (b.ambiguous ? ' <span class="badge b-violet">ambiguo</span>' : '') + (b.confidence !== undefined && b.confidence !== null ? '<div class="small muted">conf ' + fmt(b.confidence, 2) + '</div>' : '') + '</td>' +
+        '<td class="small">' + esc(b.first_sentence || "") + '</td><td class="small">' + esc(b.last_sentence || "") + '</td><td>' + badges + '</td></tr>';
+    });
+    h += '</tbody></table></div>';
+    return h;
+  }
+
+  // ------------------------------------------------------------- CLAIMS
+  function filteredClaims(){
+    return claims.filter(function(c){
+      if(state.claimType !== "all" && c.type !== state.claimType) return false;
+      if(state.claimStatus !== "all" && c.source_status !== state.claimStatus) return false;
+      if(state.claimRisk !== "all" && c.risk !== state.claimRisk) return false;
+      return true;
+    }).sort(function(a,b){
+      var r = (a.risk === "CRIT" ? 0 : 1) - (b.risk === "CRIT" ? 0 : 1);
+      if(r !== 0) return r;
+      var sa = a.source_status === "UNMATCHED" ? 0 : 1, sb = b.source_status === "UNMATCHED" ? 0 : 1;
+      if(sa !== sb) return sa - sb;
+      return (a.beat_id < b.beat_id ? -1 : 1);
+    });
+  }
+  function renderClaims(){
+    var counts = (DATA.claims && DATA.claims.counts) || {};
+    var types = [], statuses = [];
+    claims.forEach(function(c){ if(types.indexOf(c.type) < 0) types.push(c.type); if(statuses.indexOf(c.source_status) < 0) statuses.push(c.source_status); });
+    types.sort(); statuses.sort();
+    var h = '<div class="card"><div class="controls">' +
+      '<span class="small muted">' + (DATA.claims && DATA.claims.sources_provided ? "Fuentes presentes" : "Sin fuentes: NO_SOURCES_PROVIDED") + '</span>' +
+      '<select onchange="SV.setClaimFilter(\'claimType\', this.value)"><option value="all">Todo tipo</option>' + types.map(function(t){ return '<option value="' + esc(t) + '"' + (state.claimType===t?" selected":"") + '>' + esc(t) + '</option>'; }).join("") + '</select>' +
+      '<select onchange="SV.setClaimFilter(\'claimStatus\', this.value)"><option value="all">Todo estado</option>' + statuses.map(function(t){ return '<option value="' + esc(t) + '"' + (state.claimStatus===t?" selected":"") + '>' + esc(t) + ' (' + (counts[t]||0) + ')</option>'; }).join("") + '</select>' +
+      '<select onchange="SV.setClaimFilter(\'claimRisk\', this.value)"><option value="all">Todo riesgo</option><option value="CRIT"' + (state.claimRisk==="CRIT"?" selected":"") + '>CRIT</option><option value="WARN"' + (state.claimRisk==="WARN"?" selected":"") + '>WARN</option></select>' +
+      '<span class="small muted">Prioridad: CRIT y UNMATCHED primero.</span></div><div id="claims-results"></div></div>';
+    return h;
+  }
+  function renderClaimsResults(){
+    var host = document.getElementById("claims-results");
+    if(!host) return;
+    var list = filteredClaims();
+    var pg = pageSlice(list, state.claimPage, 25);
+    var pages = Math.max(1, Math.ceil(list.length / 25));
+    if(!list.length){ host.innerHTML = '<div class="empty">Sin claims con estos filtros.</div>'; return; }
+    var h = '<div class="pager"><button class="btn" ' + (state.claimPage <= 1 ? "disabled" : "") + ' onclick="SV.claimPage(' + (state.claimPage - 1) + ')">← Anterior</button><span class="small muted">Página ' + state.claimPage + ' de ' + pages + ' · ' + list.length + ' claims</span><button class="btn" ' + (state.claimPage >= pages ? "disabled" : "") + ' onclick="SV.claimPage(' + (state.claimPage + 1) + ')">Siguiente →</button></div>';
+    h += '<table><thead><tr><th>Riesgo</th><th>Tipo</th><th>Estado fuente</th><th>Beat</th><th>Cita</th><th>Términos en fuentes</th></tr></thead><tbody>';
+    pg.items.forEach(function(c){
+      h += '<tr><td>' + sevBadge(c.risk) + '</td><td><code>' + esc(c.type) + '</code>' + (c.hedged ? ' <span class="badge b-muted">hedged</span>' : '') + '</td><td>' + stateBadge(c.source_status) + '</td>' +
+        '<td><code>' + esc(c.beat_id) + '</code><div class="small muted">[' + (c.char_span||[]).join(", ") + ']</div></td>' +
+        '<td class="small">' + esc(c.quote) + '</td><td class="small muted">' + esc((c.matched_terms||[]).join(", ") || "—") + '</td></tr>';
+    });
+    h += '</tbody></table>';
+    host.innerHTML = h;
+  }
+
+  // ------------------------------------------------------------- GRAPH + DISPERSION
+  function renderGraph(){
+    var g = DATA.graph || {}, d = DATA.dispersion || {};
+    var h = '<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(420px,1fr))">';
+    h += '<div class="card"><h2>Matriz concepto × capítulo</h2><div class="small muted">Origen: ' + esc(g.concept_source || "") + ' · ' + (g.n_concepts||0) + ' conceptos</div>';
+    if((g.concepts||[]).length){
+      h += '<table><thead><tr><th>Concepto</th>' + chapterIds.map(function(c){ return '<th class="heat">' + esc(c) + '</th>'; }).join("") + '<th class="right">Total</th></tr></thead><tbody>';
+      g.concepts.forEach(function(c){
+        h += '<tr><td>' + esc(c.name) + '</td>' + chapterIds.map(function(cid){ var v = (c.counts_by_chapter||{})[cid]||0; return '<td class="heat" style="background:rgba(244,166,58,' + (v ? Math.min(0.55, 0.12 + 0.08*v) : 0) + ')">' + (v || "") + '</td>'; }).join("") + '<td class="right">' + c.total + '</td></tr>';
+      });
+      h += '</tbody></table>';
+    } else { h += '<div class="empty">Sin conceptos.</div>'; }
+    h += '<h3>Huérfanos</h3>' + ((g.orphans||[]).length ? '<div class="small">' + g.orphans.map(function(o){ return '<code>' + esc(o.concept) + '</code> (' + esc(o.beat_id) + ')'; }).join(" · ") + '</div>' : '<div class="small muted">Ninguno</div>');
+    h += '<h3>Promesas sin cobrar</h3>' + ((g.unpaid_promises||[]).length ? '<ul class="small">' + g.unpaid_promises.slice(0,20).map(function(u){ return '<li><code>' + esc(u.beat_id) + '</code> «' + esc(u.phrase) + '» → ' + esc(u.concept) + '</li>'; }).join("") + '</ul>' : '<div class="small muted">Ninguna</div>');
+    h += '</div>';
+    h += '<div class="card"><h2>Dispersión y ecos TTS</h2>';
+    h += '<div class="small muted">Ecos: ' + ((d.echoes||[]).length) + ' · ventana ' + ((d.stats||{}).window_words) + ' palabras / ' + ((d.stats||{}).window_s) + ' s · anchor ' + ((d.stats||{}).anchor_window_words) + ' palabras</div>';
+    var terms = d.terms || [];
+    if(terms.length){
+      h += '<div class="controls" style="margin-top:8px"><select onchange="SV.setTerm(this.value)">' + terms.map(function(t){ return '<option value="' + esc(t.lemma) + '"' + (state.term===t.lemma?" selected":"") + '>' + esc(t.lemma) + ' (' + t.count + ')</option>'; }).join("") + '</select><span class="small muted">término para histograma de gaps</span></div>';
+      var t = terms.filter(function(x){ return x.lemma === state.term; })[0] || terms[0];
+      h += '<div class="small"><b>' + esc(t.lemma) + '</b> · count ' + t.count + ' · gap medio ' + fmt(t.mean_gap_words, 2) + ' · CV ' + fmt(t.cv_gap, 2) + ' · burstiness ' + fmt(t.burstiness, 2) + ' · Fano ' + fmt(t.fano_gap, 2) + (t.centralized ? ' · <span class="badge b-WARN">centralizado</span>' : '') + '</div>';
+      var hist = t.gap_histogram || [];
+      var maxH = 0; hist.forEach(function(x){ maxH = Math.max(maxH, x.count); });
+      h += '<div class="hbar pad">' + hist.map(function(x){ return '<div class="hb" style="height:' + (maxH ? Math.max(2, 100*x.count/maxH) : 2) + '%" title="' + esc(x.label + " palabras: " + x.count) + '"><span>' + esc(x.label) + '</span></div>'; }).join("") + '</div>';
+      h += '<div class="small muted">Histograma de gaps (palabras) · máx ' + maxH + '</div>';
+      var sat = (d.ngrams||[]).filter(function(x){ return x.max_share >= 0.35; }).slice(0,8);
+      h += '<h3>N-gramas saturados</h3>' + (sat.length ? '<div class="small">' + sat.map(function(x){ return '<code>' + esc(x.ngram) + '</code> (' + x.count + ', ' + fmt(x.max_share, 2) + ')'; }).join(" · ") + '</div>' : '<div class="small muted">Ninguno</div>');
+      h += '<h3>Términos con burstiness</h3>' + ((d.burst_terms||[]).length ? '<div class="small">' + d.burst_terms.slice(0,8).map(function(x){ return esc(x.lemma) + ' (' + fmt(x.burstiness, 2) + ')'; }).join(" · ") + '</div>' : '<div class="small muted">Ninguno</div>');
+    } else { h += '<div class="empty">Sin términos.</div>'; }
+    h += '</div>';
+    h += '<div class="card"><h2>Co-ocurrencia (top 25)</h2>';
+    if((g.edges||[]).length){
+      h += '<table><thead><tr><th>Concepto A</th><th>Concepto B</th><th class="right">Peso</th></tr></thead><tbody>' + g.edges.slice(0,25).map(function(e){ return '<tr><td>' + esc(e.source) + '</td><td>' + esc(e.target) + '</td><td class="right">' + e.weight + '</td></tr>'; }).join("") + '</tbody></table>';
+    } else { h += '<div class="empty">Sin co-ocurrencias.</div>'; }
+    h += '</div>';
+    h += '</div>';
+    return h;
+  }
+
+  // ------------------------------------------------------------- DISPATCH
+  function render(){
+    renderHeader();
+    var host = document.getElementById("view");
+    if(state.view === "scorecard") host.innerHTML = renderScorecard();
+    else if(state.view === "findings"){ host.innerHTML = renderFindingsShell(); renderFindingsResults(); }
+    else if(state.view === "timeline") host.innerHTML = renderTimeline();
+    else if(state.view === "scouting") host.innerHTML = renderScouting();
+    else if(state.view === "claims"){ host.innerHTML = renderClaims(); renderClaimsResults(); }
+    else if(state.view === "graph") host.innerHTML = renderGraph();
+    window.scrollTo(0, 0);
+  }
+  window.SV = {
+    setView: function(v){ state.view = v; render(); },
+    onlyCrit: function(){ state.sev = {CRIT:true, WARN:false, INFO:false}; state.dim="all"; state.rule="all"; state.chapter="all"; state.q=""; state.groupBy="none"; state.page=1; state.view="findings"; render(); },
+    topUnmatched: function(){ state.claimType="all"; state.claimStatus="UNMATCHED"; state.claimRisk="all"; state.claimPage=1; state.view="claims"; render(); },
+    resetFilters: function(){
+      state.sev = {CRIT:true, WARN:true, INFO:true}; state.dim="all"; state.rule="all"; state.chapter="all"; state.q=""; state.groupBy="none"; state.page=1;
+      state.claimType="all"; state.claimStatus="all"; state.claimRisk="all"; state.claimPage=1; state.scoutChapter="all"; render();
+    },
+    toggleSev: function(s, val){ state.sev[s] = !!val; state.page = 1; renderFindingsResults(); },
+    setFilter: function(k, v){ state[k] = v; state.page = 1; if(k === "chapter" || k === "dim" || k === "rule") { renderFindingsShell(); } renderFindingsResults(); },
+    setQuery: function(v){ state.q = v; state.page = 1; renderFindingsResults(); },
+    setPageSize: function(v){ state.pageSize = parseInt(v, 10) || 25; state.page = 1; renderFindingsResults(); },
+    findPage: function(p){ state.page = Math.max(1, p); renderFindingsResults(); },
+    setScoutChapter: function(v){ state.scoutChapter = v; render(); },
+    gotoBeatAlerts: function(bid){ state.sev = {CRIT:true,WARN:true,INFO:true}; state.dim="all"; state.rule="all"; state.chapter="all"; state.q=bid; state.groupBy="none"; state.page=1; state.view="findings"; render(); },
+    setClaimFilter: function(k, v){ state[k] = v; state.claimPage = 1; renderClaims(); renderClaimsResults(); },
+    claimPage: function(p){ state.claimPage = Math.max(1, p); renderClaimsResults(); },
+    setTerm: function(t){ state.term = t; render(); }
+  };
+  render();
+})();
+</script>
+</body>
+</html>

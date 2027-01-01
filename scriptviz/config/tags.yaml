@@ -1,0 +1,57 @@
+# scriptviz — patrones de clasificación heurística de beats (v1.0)
+# El campo 'tipo' de beats_es.json (intro, bit:<concepto>:<capa>, out:*) se respeta siempre
+# que exista; este archivo solo puntúa cuando no hay tipo declarado.
+schema: scriptviz.tags/1
+ambiguous_threshold: 0.5
+
+labels:
+  ficha:
+    description: 'Datos biográficos, fechas, premios o definiciones de un objeto/persona.'
+    patterns:
+      - 'naci[oó]'
+      - 'muri[oó]'
+      - 'recibi[oó] el (premio|nobel)'
+      - 'en (mil )?(\d{4}|diecinueve|veinte)'
+      - 'se conoce como'
+      - 'se llamaba'
+  historia:
+    description: 'Relato cronológico de un descubrimiento, invento o acontecimiento.'
+    patterns:
+      - 'en (mil )?(\d{4}|diecinueve|veinte)'
+      - 'a[nñ]os m[aá]s tarde'
+      - 'descubri[oó]'
+      - 'invent[oó]'
+      - 'patent[oó]'
+      - 'construy[oó]'
+  ejemplo_cotidiano:
+    description: 'Escena o ejemplo en primera persona / situación reconocible.'
+    patterns:
+      - 'imagina'
+      - 'piensa en'
+      - 'son las '
+      - 'abres '
+      - 'tomas '
+      - 'si t[uú] '
+      - 'en tu '
+      - 'esta ma[nñ]ana'
+  transicion_meta:
+    description: 'Cierre o costura que habla del propio discurso.'
+    patterns:
+      - 'en (este|el) (episodio|cap[ií]tulo|documental)'
+      - 'vamos a (ver|recorrer|hablar)'
+      - 'como (ya )?dijimos'
+      - 'en resumen'
+      - 'dicho esto'
+      - 'para cerrar'
+      - 'lo que viene'
+  concepto:
+    description: 'Explicación de un concepto, mecanismo o definición.'
+    patterns:
+      - 'es un'
+      - 'es una'
+      - 'consiste en'
+      - 'se trata de'
+      - 'significa'
+      - 'la idea es'
+      - 'se define como'
+      - 'llamamos'

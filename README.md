@@ -308,6 +308,7 @@ System/
 - [`docs/OPENCODE.md`](docs/OPENCODE.md) — contrato con OpenCode, tablas y ejemplos.
 - [`docs/MCP.md`](docs/MCP.md) — capa MCP local, herramientas, skills, instalación y seguridad.
 - [`docs/MARKETING_SCORECARD.md`](docs/MARKETING_SCORECARD.md) — scorecard de campañas: esquema JSON, cálculo, alertas, benchmarks, UI y MCP.
+- [`docs/SCRIPTVIZ.md`](docs/SCRIPTVIZ.md) — auditoría de guiones (scriptviz): CLI, scorecard, reglas, caché, versionado y calibración.
 - [`docs/RENDIMIENTO.md`](docs/RENDIMIENTO.md) — perfilado, hilos, binding de C y resultados medidos.
 - [`docs/ROADMAP.md`](docs/ROADMAP.md) — próximos pasos y límites honestos.
 - [`docs/capturas/`](docs/capturas/) — capturas de la interfaz.

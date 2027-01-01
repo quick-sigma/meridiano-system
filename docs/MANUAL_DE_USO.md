@@ -169,6 +169,19 @@ se guardan por elemento o por sección.
   al trozo respectivo y los implemente. MCP: `list_script_designs`, `get_script_design`,
   `resolve_script_design`, etc.
 
+##### Auditoría del guion (scriptviz)
+
+La sub-pestaña lateral **Auditoría** (entre Diseños y Comentarios) ejecuta en segundo plano
+la auditoría determinista del guion (scorecard de 6 subíndices, hallazgos, cola de claims,
+ritmo, esqueleto y grafo/dispersión) sin bloquear la interfaz. **Reauditar** ignora la caché;
+**Guardar** crea una versión versionada en `Documentales/<ep>/auditoria/<guion>/vN_YYYYMMDD/`;
+el botón externo abre `dashboard.html` en el navegador. Al hacer clic en un hallazgo, beat o
+claim se abre el editor y se selecciona el fragmento (si el guion cambió a mano, enfoca el
+beat y avisa). Al guardar el guion la auditoría queda marcada como desactualizada hasta
+pulsar **Reauditar** o reabrir la sub-pestaña. Detalle completo, CLI (`python -m scriptviz.cli
+audit ... --fail-on NONE|WARN|CRIT`), criterios de `rules.yaml` y calibración: ver
+[`SCRIPTVIZ.md`](SCRIPTVIZ.md).
+
 ### 4.3. Sección 02 · Marketing
 
 Cinco pestañas, con **Scorecard** en primer lugar:

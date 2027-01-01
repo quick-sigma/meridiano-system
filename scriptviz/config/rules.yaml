@@ -1,0 +1,382 @@
+# scriptviz — umbrales, pesos y parámetros de la auditoría (v1.0)
+# Editar aquí (no en el código) para calibrar. Los cambios alteran el config_hash.
+schema: scriptviz.rules/1
+version: 1
+
+scoring:
+  # Los pesos deben sumar 1.0. editorial_discipline es una dimensión propia para
+  # GANCHO_APLAZAMIENTO (no se mezcla con concept_cohesion ni con CONCEPTO_HUERFANO).
+  weights:
+    pacing_tts: 0.22
+    lexical_health: 0.18
+    verifiability: 0.18
+    concept_cohesion: 0.17
+    editorial_discipline: 0.10
+    linter_cleanliness: 0.15
+  # Techo anti-autoengaño: con >=1 CRIT en verifiability o pacing_tts el global no supera este valor.
+  cap_with_critical: 85
+  critical_penalty: 12
+  warning_penalty: 4
+  info_penalty: 1
+  # Con ausencia de fuentes, verifiability queda N/A y los pesos se renormalizan.
+  na_weighting: renormalize
+  bands:
+    solido: 85
+    atencion: 70
+    en_riesgo: 50
+
+pacing:
+  beat_warn_words: 220
+  beat_crit_words: 260
+  beat_crit_ratio: 1.75
+  sentence_warn_words: 32
+  sentence_crit_words: 45
+  punctuation_density_warn: 10.0
+  # Score de pacing_tts: densidad ponderada (CRIT=3, WARN=1, INFO=0.25) por 1000 palabras.
+  density_factor: 4.0
+
+lexical:
+  # Calibración Fase 6 (EP01–EP07): ventana de eco acotada a ~2 frases (25 palabras / 10 s a 125 ppm).
+  # Los términos ancla (explícitos aquí o automáticos por frecuencia) usan la mitad de la ventana.
+  echo_window_words: 25
+  echo_window_s: 10.0
+  anchor_window_factor: 0.5
+  # Términos ancla automáticos: los N lemas de contenido más frecuentes del episodio
+  # (con al menos anchor_top_min_occurrences apariciones) no disparan ECO_TTS por frecuencia
+  # global, solo por proximidad extrema. Evita penalizar el vocabulario temático del episodio.
+  anchor_top_terms: 12
+  anchor_top_min_occurrences: 8
+  ngram_sizes: [2, 3, 4]
+  ngram_concentration_warn: 0.35
+  # Umbral de burstiness normalizada = (CV-1)/(CV+1); 0.6 equivale a CV >= 4.
+  burstiness_high: 0.6
+  # Score de lexical_health: densidad ponderada (ecos + términos_burstiness + ngramas_saturados) por 1000 palabras.
+  density_factor: 1.0
+  burstiness_max_terms: 5
+  ngram_max_terms: 5
+  # Palabras vacías que no cuentan como eco ni como término de grafo.
+  stopwords:
+    - de
+    - la
+    - el
+    - los
+    - las
+    - un
+    - una
+    - unos
+    - unas
+    - y
+    - o
+    - u
+    - a
+    - ante
+    - con
+    - en
+    - para
+    - por
+    - sin
+    - sobre
+    - entre
+    - que
+    - se
+    - su
+    - sus
+    - del
+    - al
+    - lo
+    - le
+    - les
+    - es
+    - son
+    - era
+    - fue
+    - ser
+    - estar
+    - como
+    - más
+    - pero
+    - 'si'
+    - 'no'
+    - ya
+    - muy
+    - este
+    - esta
+    - estos
+    - estas
+    - ese
+    - esa
+    - eso
+    - esto
+    - aquel
+    - aquella
+    - también
+    - cuando
+    - donde
+    - porque
+    - todo
+    - toda
+    - todos
+    - todas
+    - hay
+    - ha
+    - han
+    - había
+    - había
+    - otro
+    - otra
+    - mismo
+    - misma
+    - cada
+    - hasta
+    - desde
+    - entonces
+    - así
+    - solo
+    - sólo
+    - me
+    - te
+    - nos
+    - os
+    - mi
+    - mis
+    - tu
+    - tus
+    - ella
+    - ellas
+    - ellos
+    - nosotros
+    - nosotras
+    - usted
+    - ustedes
+    - cual
+    - cuales
+    - quien
+    - quienes
+    - cuyo
+    - cuya
+    - algo
+    - nada
+    - alguien
+    - nadie
+    - alguno
+    - alguna
+    - ninguno
+    - ninguna
+    - poco
+    - pocos
+    - mucho
+    - muchos
+    - mucha
+    - muchas
+    - tanto
+    - tanta
+    - tan
+    - bien
+    - aqui
+    - alli
+    - ahora
+    - despues
+    - antes
+    - siempre
+    - nunca
+    - jamas
+    - tiene
+    - tienen
+    - tuvo
+    - hace
+    - hacen
+    - hizo
+    - puede
+    - pueden
+    - pudo
+    - dice
+    - dicen
+    - dijo
+    - pide
+    - piden
+    - pidio
+    - queda
+    - quedan
+    - parece
+    - parecen
+    - vamos
+    - va
+    - van
+    - voy
+    - vas
+    - da
+    - dan
+    - dio
+    - ve
+    - ven
+    - vio
+    - sabe
+    - saben
+    - supo
+    - quiere
+    - quieren
+    - quiso
+    - debe
+    - deben
+    - cero
+    - uno
+    - dos
+    - tres
+    - cuatro
+    - cinco
+    - seis
+    - siete
+    - ocho
+    - nueve
+    - diez
+    - once
+    - doce
+    - trece
+    - catorce
+    - quince
+    - dieciseis
+    - diecisiete
+    - dieciocho
+    - diecinueve
+    - veinte
+    - treinta
+    - cuarenta
+    - cincuenta
+    - sesenta
+    - setenta
+    - ochenta
+    - noventa
+    - cien
+    - ciento
+    - mil
+    - millon
+    - millones
+    - billon
+    - miles
+    - novecientos
+    - ochocientos
+    - setecientos
+    - seiscientos
+    - quinientos
+    - cuatrocientos
+    - trescientos
+    - doscientos
+    - primero
+    - primera
+    - segundo
+    - segunda
+    - tercero
+    - tercera
+    - cuarto
+    - quinta
+    - hora
+    - horas
+    - dia
+    - dias
+    - ano
+    - anos
+    - semana
+    - semanas
+    - mes
+    - meses
+    - minuto
+    - minutos
+    - metros
+    - kilometro
+    - kilometros
+    - cubico
+    - cubicos
+    - ves
+    - hacia
+    - igual
+    - grande
+    - grandes
+    - chico
+    - chica
+    - poco
+    - pocos
+
+graph:
+  orphan_severity: INFO
+  orphan_penalty_info: 1
+  orphan_penalty_warn: 4
+  orphan_penalty_crit: 12
+  callback_window_beats: 12
+  unpaid_promise_penalty: 6
+  auto_concepts_max: 12
+  auto_concept_min_len: 4
+  promise_patterns:
+    - 'veremos'
+    - 'm[aá]s adelante'
+    - 'en el pr[oó]ximo episodio'
+    - 'la pr[oó]xima vez'
+    - 'te lo contar[ée] m[aá]s adelante'
+
+linter:
+  # Marcadores que cuentan como cierre/puente en el último beat del capítulo.
+  cierre_markers:
+    - '\?'
+    - 'pr[oó]ximo'
+    - 'siguiente'
+    - 'pregunta'
+    - 'lo que viene'
+  # Puntuación de limpieza: densidad ponderada de hallazgos por 1000 palabras.
+  cleanliness_weights:
+    CRIT: 3.0
+    WARN: 1.0
+    INFO: 0.25
+  cleanliness_factor: 0.5
+
+editorial:
+  # Regla anti-IA del canal: ganchos de aplazamiento prohibidos.
+  # Dimensión propia: no se mezcla con concept_cohesion ni con CONCEPTO_HUERFANO.
+  dimension: editorial_discipline
+  hook_severity: WARN
+  hook_penalty_per_hit: 6
+  hook_penalty_cap: 24
+  hook_allowlist: []
+  hook_patterns:
+    - "te lo contar[ée] m[aá]s adelante"
+    - "te lo cuento en un momento"
+    - "te adelanto que"
+    - "eso lo veremos (despu[ée]s|m[aá]s adelante)"
+    - "m[aá]s adelante (veremos|hablaremos de)"
+    - "al final (descubrir[aá]s|ver[aá]s)"
+    - "guarda esto"
+    - "qu[eé]date con esto"
+    - "no te pierdas lo que viene"
+    - "lo que viene te va a sorprender"
+    - "y aqu[ií] viene lo mejor"
+    - "prep[aá]rate"
+    - "no te vas a creer"
+    - "pero eso es otra historia"
+    - "en el pr[oó]ximo episodio"
+    - "la pr[oó]xima vez"
+    - "veremos"
+
+claims:
+  default_risk: WARN
+  unlabeled_figure_risk: CRIT
+  # Ventana para considerar que una cifra tiene marcador de ilustración.
+  hedge_window_chars: 120
+  hedges:
+    - aproximadamente
+    - alrededor de
+    - cerca de
+    - m[aá]s o menos
+    - por ejemplo
+    - ilustrativo
+    - del orden de
+    - unos
+    - unas
+    - casi
+    - m[aá]s de
+    - menos de
+  match_min_token_len: 4
+
+# Términos ancla: no disparan ECO_TTS por frecuencia global, solo por proximidad extrema
+# (la ventana configurada se reduce a la mitad para ellos). Añadir conceptos del episodio.
+anchor_terms:
+  - meridian[oa]
+  - guion
+  - gui[oó]n
