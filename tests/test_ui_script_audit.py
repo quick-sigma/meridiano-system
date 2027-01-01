@@ -97,7 +97,7 @@ def _open_editor(qapp, svc, canal):
 
 
 def _audit_via_tab(qapp, ed):
-    ed.side_tabs.set_current(1, emit=True)
+    ed.audit_panel.ensure_audit()
     qapp.processEvents()
     assert ed.side_stack.currentIndex() == 1
     _wait(qapp, lambda: not ed.audit_panel.loading and ed.audit_panel.report is not None, what="auditoría")
@@ -108,15 +108,17 @@ def test_audit_subtab_autoloads_in_background_and_renders_views(qapp, tmp_path):
     svc, store, canal, ep, data = _make_env(tmp_path)
     ed = _open_editor(qapp, svc, canal)
     assert [b.text() for b in ed.side_tabs._buttons][:3] == ["Diseños · 0", "Auditoría", "Comentarios"]
-    assert ed.side_tabs.currentIndex() == 2  # abre en Comentarios como antes
-    assert ed.audit_panel.report is None
-
-    ed.side_tabs.set_current(1, emit=True)
-    # la auditoría arranca en segundo plano: la UI no se bloquea (loading síncrono antes de procesar eventos)
-    assert ed.audit_panel.loading is True
-    qapp.processEvents()
-    _wait(qapp, lambda: not ed.audit_panel.loading and ed.audit_panel.report is not None, what="auditoría")
+    # la pestaña Guión muestra la Auditoría por defecto y la lanza automáticamente
+    assert ed.side_tabs.currentIndex() == 1
+    assert ed.side_stack.currentIndex() == 1
     panel = ed.audit_panel
+    _wait(qapp, lambda: not panel.loading and panel.report is not None, what="auditoría automática al abrir Guión")
+
+    # Reauditar arranca en segundo plano: la UI no se bloquea (loading síncrono antes de procesar eventos)
+    panel.reaudit()
+    assert panel.loading is True
+    qapp.processEvents()
+    _wait(qapp, lambda: not panel.loading and panel.report is not None, what="reauditoría")
     assert panel.report["scorecard"]["global"] > 0
     assert "Listo" in panel.status_lbl.text()
     pix = panel.grab()

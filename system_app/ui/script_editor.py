@@ -12,7 +12,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import Callable
 
-from PyQt6.QtCore import Qt, QUrl, pyqtSignal
+from PyQt6.QtCore import Qt, QTimer, QUrl, pyqtSignal
 from PyQt6.QtGui import QColor, QFont, QKeySequence, QPixmap, QShortcut, QTextCharFormat, QTextCursor
 from PyQt6.QtWidgets import (
     QApplication, QComboBox, QFileDialog, QFrame, QHBoxLayout, QLabel, QLineEdit,
@@ -889,6 +889,9 @@ class GuionEditor(QWidget):
         self._prev_side = 1
         self._build()
         self.reload()
+        # La auditoría es la vista visible por defecto en la pestaña Guión:
+        # se lanza en segundo plano al abrir el editor.
+        QTimer.singleShot(0, self.audit_panel.ensure_audit)
 
     @property
     def abs_path(self) -> Path:
@@ -1002,8 +1005,8 @@ class GuionEditor(QWidget):
         self.side_stack.addWidget(self.comments)
         sl.addWidget(self.side_stack, 1)
         self.side_tabs.currentChanged.connect(self._on_side_tab)
-        self.side_tabs.set_current(2, emit=False)
-        self.side_stack.setCurrentIndex(2)
+        self.side_tabs.set_current(1, emit=False)
+        self.side_stack.setCurrentIndex(1)
         self.design_panel.designSelected.connect(self._on_design_selected)
         self.design_panel.designsChanged.connect(self._on_designs_changed)
         self.audit_panel.locateRequested.connect(self._locate_from_audit)
